@@ -12963,5 +12963,57 @@ function renderSaSummary() {
 })();
 </script>
 
+<style>
+.abs-note{background:#fff7e0;border:1px solid #f5c76a;color:#92400e;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13px;line-height:1.5}
+.abs-note a{color:#b45309;font-weight:700;cursor:pointer;text-decoration:underline}
+</style>
+<script>
+/* Absent List: students already marked absent for the chosen date are hidden from the entry list
+   (no re-marking); a warning names them and points to Recent Absences. */
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  function dmy(d){return typeof formatDateDMY==='function'?formatDateDMY(d):d}
+  function marked(date){var m={};(window.absences||[]).forEach(function(a){if(a.date===date)m[a.rollNo]=a});return m}
+  function note(html){
+    var n=$('abs-already-note');
+    if(!n){n=document.createElement('div');n.id='abs-already-note';n.className='abs-note';var l=$('abs-student-list');if(l)l.insertAdjacentElement('beforebegin',n)}
+    n.style.display=html?'':'none';n.innerHTML=html||''}
+  window.__absScroll=function(){var c=$('abs-history-card');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
+  function apply(){
+    var date=($('abs-date')||{}).value,batch=($('abs-batch')||{}).value,course=($('abs-course')||{}).value;
+    if(!date||!batch||!course){note('');return}
+    var m=marked(date),hidden=[];
+    [].forEach.call(document.querySelectorAll('#abs-rows .abs-student-row'),function(r){var a=m[r.dataset.roll];if(a){hidden.push(r.dataset.name||a.studentName);r.remove()}});
+    /* students of this batch/course already marked, including ones removed in an earlier pass */
+    var names=(window.students||[]).filter(function(s){return m[s.rollNo]&&looseMatch(s.batch,batch)&&looseMatch(s.course,course)}).map(function(s){return s.fname+' '+s.lname});
+    if(!names.length&&hidden.length)names=hidden;
+    var left=document.querySelectorAll('#abs-rows .abs-student-row').length,list=$('abs-student-list');
+    if(names.length){
+      var shown=names.slice(0,8).map(esc).join(', ')+(names.length>8?' +'+(names.length-8)+' more':'');
+      note('⚠️ <b>Already marked absent on '+dmy(date)+':</b> '+shown+'. They cannot be marked again here — see them under <a onclick="__absScroll()">Recent Absences</a>.'+(left?'':' <b>No other students are left to mark for this batch.</b>'))}
+    else note('');
+    if(!left&&list&&names.length)list.style.display='none'}
+  function wrap(name,fn){var o=window[name];if(typeof o==='function')window[name]=function(){return fn(o,this,arguments)}}
+  wrap('loadAbsentStudents',function(o,t,a){var r=o.apply(t,a);try{apply()}catch(e){console.warn('absent filter',e)}return r});
+  wrap('renderAbsentHistory',function(o,t,a){var r=o.apply(t,a);try{if($('abs-student-list')&&$('abs-student-list').style.display!=='none'||$('abs-already-note'))apply()}catch(e){}return r});
+  /* final guard on save: never overwrite an existing absence */
+  wrap('submitAbsentList',function(o,t,a){
+    try{
+      var date=$('abs-date').value,m=marked(date),dup=[];
+      [].forEach.call(document.querySelectorAll('#abs-rows .abs-student-row'),function(r){var c=$('abs-check-'+r.dataset.roll);if(c&&c.checked&&m[r.dataset.roll]){dup.push(r.dataset.name);r.remove()}});
+      if(dup.length){apply();showAlert('abs-alert','error','⚠️ Already marked absent on '+dmy(date)+': '+dup.map(esc).join(', ')+'. They were removed from this list; see Recent Absences. Check the remaining students and save again.');return}
+    }catch(e){console.warn(e)}
+    return o.apply(t,a)});
+  wrap('submitAbsentListConfirmed',function(o,t,a){
+    var date=a[0],m=marked(date),fresh=(a[3]||[]).filter(function(x){return!m[x.roll]});
+    if(!fresh.length){showAlert('abs-alert','error','⚠️ These students are already marked absent for '+dmy(date)+'. Nothing was saved.');return}
+    var args=[].slice.call(a);args[3]=fresh;return o.apply(t,args)});
+  /* the list depends on the date, so reload when it changes */
+  var d=$('abs-date');
+  if(d){var re=function(){if($('abs-batch').value&&$('abs-course').value&&typeof loadAbsentStudents==='function')loadAbsentStudents()};d.addEventListener('change',re);d.addEventListener('input',re)}
+})();
+</script>
+
 </body>
 </html>
