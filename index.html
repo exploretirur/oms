@@ -13015,5 +13015,45 @@ function renderSaSummary() {
 })();
 </script>
 
+<style>
+/* ===== MOBILE FIX v2: keep every page inside the phone screen (desktop untouched) ===== */
+@media screen and (max-width:768px){
+  #app-shell{max-width:100vw;overflow-x:hidden}
+  .main{min-width:0!important;width:100%;max-width:100vw}
+  .topbar{gap:8px!important}
+  .topbar>div:first-child{min-width:0;flex:1 1 auto}
+  #page-title{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .topbar-right{flex:none;gap:6px!important;min-width:0}
+  #topbar-uname{display:none!important}
+}
+</style>
+<style>
+/* ===== MOBILE COMPACT RECORD CARDS: Student Records, Attendance Report, Long Leave/Drop Out report, Student Dashboard ===== */
+@media screen and (max-width:768px){
+  :is(#page-students,#page-attendance-report,#page-status-report,#page-student-dashboard) tbody tr{display:flex!important;flex-wrap:wrap;align-items:center;gap:5px 12px;padding:10px 12px!important}
+  :is(#page-students,#page-attendance-report,#page-status-report,#page-student-dashboard) td{display:inline-flex!important;width:auto!important;max-width:100%;padding:0!important;gap:4px;align-items:center;justify-content:flex-start!important;text-align:left!important;font-size:12.5px!important;color:var(--muted);order:5;min-width:0;word-break:break-word}
+  :is(#page-students,#page-attendance-report,#page-status-report,#page-student-dashboard) td[data-l]::before{content:attr(data-l) ':';font-size:11.5px!important;font-weight:600;color:var(--muted);opacity:.85;flex:none}
+  /* main line: name / date + status */
+  :is(#page-students,#page-attendance-report,#page-status-report) td:is([data-l="Name"],[data-l="Student"]){order:1;flex:1 1 calc(100% - 140px);font-size:14.5px!important;font-weight:700;color:var(--text)}
+  #page-student-dashboard td:first-child{order:1;flex:1 1 calc(100% - 140px);font-size:14px!important;font-weight:700;color:var(--text)}
+  :is(#page-students,#page-attendance-report,#page-status-report,#page-student-dashboard) td:is([data-l="Name"],[data-l="Student"],[data-l="Status"],[data-l="Fees"],[data-l="Photo"],[data-l="Roll No"],[data-l="Actions"],[data-l="Action"],[data-l="Login"],[data-l="Date"],[data-l="Receipt"],[data-l="Subject"])::before{display:none}
+  :is(#page-students,#page-attendance-report,#page-status-report,#page-student-dashboard) td:is([data-l="Status"],[data-l="Fees"]){order:2;margin-left:auto;color:var(--text)}
+  :is(#page-students,#page-attendance-report,#page-status-report) td[data-l="Photo"]{order:0;flex:none}
+  :is(#page-students,#page-attendance-report,#page-status-report) td[data-l="Roll No"]{order:3;font-weight:700;color:var(--navy)}
+  :is(#page-students,#page-attendance-report,#page-status-report) td:is([data-l="No"],[data-l="SI.No"],[data-l="Sl.No"]){display:none!important}
+  :is(#page-students,#page-attendance-report,#page-status-report) td:is([data-l="Topic"],[data-l="Topic / Reason"],[data-l="Reason"]){flex-basis:100%}
+  #page-student-dashboard td[data-l="Topic / Reason"]{flex-basis:100%}
+  #page-attendance-report td[data-l="Action"]{flex-basis:auto!important;margin-left:auto;padding-top:0!important}
+  :is(#page-students,#page-attendance-report,#page-status-report) td:is([data-l="Actions"],[data-l="Action"]){order:20;flex-basis:100%;justify-content:flex-end!important;padding-top:4px!important}
+  #page-students td[data-l="Login"]{order:19}
+  /* student dashboard: three summary cards in one row */
+  #page-student-dashboard .stats-grid,#sd-stats-all{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+  #page-student-dashboard .stat-card{padding:8px 10px!important}
+  #page-student-dashboard .stat-value{font-size:clamp(15px,4.8vw,19px)!important}
+  #page-student-dashboard .stat-sub{display:block!important;font-size:10px!important}
+  /* tighter filter / header rows on these pages */
+  :is(#page-students,#page-attendance-report,#page-status-report) .card-header{flex-wrap:wrap;gap:8px}
+}
+</style>
 </body>
 </html>
