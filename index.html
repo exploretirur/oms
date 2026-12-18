@@ -7834,7 +7834,7 @@ function refreshDashboard() {
     document.getElementById('course-chart-r').innerHTML=Object.keys(courses).length?Object.entries(courses).map(([co,n])=>`
       <div class="dash-chart-bar">
         <div class="dash-bar-label">${co.length>18?co.slice(0,17)+'…':co}</div>
-        <div class="dash-bar-fill" style="width:${Math.round(n/maxC*160)}px;">${n}</div>
+        <div class="dash-bar-fill" style="width:${Math.round(n/maxC*70)}%;">${n}</div>
       </div>`).join(''):'<p style="color:var(--muted);font-size:13px;">No data</p>';
     // Batch chart
     const batches={};
@@ -7843,7 +7843,7 @@ function refreshDashboard() {
     document.getElementById('batch-chart-r').innerHTML=Object.keys(batches).length?Object.entries(batches).map(([bt,n])=>`
       <div class="dash-chart-bar">
         <div class="dash-bar-label">${bt}</div>
-        <div class="dash-bar-fill" style="width:${Math.round(n/maxB*160)}px;background:var(--amber);">${n}</div>
+        <div class="dash-bar-fill" style="width:${Math.round(n/maxB*70)}%;background:var(--amber);">${n}</div>
       </div>`).join(''):'<p style="color:var(--muted);font-size:13px;">No data</p>';
   }
 
@@ -7855,7 +7855,7 @@ function refreshDashboard() {
     <div style="margin-bottom:10px;">
       <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">${c}</div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <div class="mini-bar" style="width:${Math.round(n/max*200)}px;">${n}</div>
+        <div class="mini-bar" style="width:${Math.round(n/max*70)}%;">${n}</div>
         <span style="font-size:12px;color:var(--muted);">${n} student${n>1?'s':''}</span>
       </div>
     </div>`).join('') : '<p style="color:var(--muted);font-size:13px;">No enrollment data yet</p>';
@@ -12657,7 +12657,7 @@ function renderSaSummary() {
     tr.insertBefore(h,tr.firstChild)}
   function batchHtml(){var b={},st=window.students||[];st.forEach(function(s){if(s.batch){var k=s.batch.split('(')[0].trim();b[k]=(b[k]||0)+1}});
     var mx=Math.max.apply(null,Object.keys(b).map(function(k){return b[k]}).concat([1]));
-    return Object.keys(b).length?Object.keys(b).map(function(k){return '<div class="dash-chart-bar"><div class="dash-bar-label">'+k.replace(/[<>&]/g,'')+'</div><div class="dash-bar-fill" style="width:'+Math.round(b[k]/mx*160)+'px;background:var(--amber);">'+b[k]+'</div></div>'}).join(''):'<p style="color:var(--muted);font-size:13px;">No data</p>'}
+    return Object.keys(b).length?Object.keys(b).map(function(k){return '<div class="dash-chart-bar"><div class="dash-bar-label">'+k.replace(/[<>&]/g,'')+'</div><div class="dash-bar-fill" style="width:'+Math.round(b[k]/mx*70)+'%;background:var(--amber);">'+b[k]+'</div></div>'}).join(''):'<p style="color:var(--muted);font-size:13px;">No data</p>'}
   function adminCharts(){
     var rec=document.getElementById('recent-admissions');if(!rec)return;var rc=rec.closest('.card');
     if(rc)rc.style.display='none';
@@ -13409,5 +13409,40 @@ function renderSaSummary() {
 })();
 </script>
 
+
+<style>
+/* ===== DESKTOP FULL-WIDTH LAYOUT + BIGGER, CLEARER TOOL ICONS (desktop only) ===== */
+@media screen and (min-width:769px){
+  .content{max-width:none!important;width:100%;padding:22px 32px 32px!important}
+  .bf-wrap{max-width:none!important}
+  .mt-wrap{max-width:none}
+
+  /* tool categories: fill the width, larger tiles */
+  .ht-wrap{margin:6px 0 20px}
+  .ht-cat{padding:18px 20px 14px;border-radius:18px;margin-bottom:16px}
+  .ht-cat h3{font-size:15px;margin-bottom:14px}
+  .ht-cat h3::before{height:18px}
+  .ht-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .ht-tile{padding:18px 8px 14px;gap:10px;font-size:14px;font-weight:700;border-radius:16px;background:#f3f6fc}
+  .ht-ic{width:68px;height:68px;border-radius:20px;font-size:36px;
+    background:color-mix(in srgb,var(--c,#0f2557) 18%,#fff);
+    box-shadow:0 2px 8px color-mix(in srgb,var(--c,#0f2557) 22%,transparent)}
+  .ht-tile:hover .ht-ic{transform:scale(1.08)}
+  .ht-ic{transition:transform .15s}
+
+  /* stat cards a little roomier on wide screens */
+  #page-dashboard .stats-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important;gap:14px!important}
+
+  /* chart bars scale with the card width */
+  .dash-chart-bar{gap:14px}
+  .dash-bar-label{min-width:130px;font-size:13px}
+  .dash-bar-fill{height:28px;font-size:12.5px}
+  .mini-bar{max-width:100%}
+}
+@media screen and (min-width:1500px){
+  .ht-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
+  .ht-ic{width:74px;height:74px;font-size:40px}
+}
+</style>
 </body>
 </html>
