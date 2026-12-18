@@ -1783,6 +1783,7 @@ tr:hover td { background: #f8fafd; }
                 <div><div class="stat-label">Batch</div><div style="font-weight:600;" id="sd-batch"></div></div>
                 <div><div class="stat-label">Admitted</div><div style="font-weight:600;" id="sd-admitted"></div></div>
                 <div><div class="stat-label">Mobile</div><div style="font-weight:600;" id="sd-mobile"></div></div>
+          <div><div class="stat-label">Course Ends</div><div style="font-weight:600;" id="sd-course-end">—</div></div>
               </div>
             </div>
           </div>
@@ -1849,6 +1850,7 @@ tr:hover td { background: #f8fafd; }
               <div><div class="stat-label">Roll No</div><div style="font-weight:600;" id="md-roll"></div></div>
               <div><div class="stat-label">Batch</div><div style="font-weight:600;" id="md-batch"></div></div>
               <div><div class="stat-label">Admitted</div><div style="font-weight:600;" id="md-admitted"></div></div>
+          <div><div class="stat-label">Course Ends</div><div style="font-weight:600;" id="md-course-end">—</div></div>
             </div>
           </div>
         </div>
@@ -1935,6 +1937,7 @@ tr:hover td { background: #f8fafd; }
               <div><div class="stat-label">Email</div><div style="font-weight:600;" id="mp-email"></div></div>
               <div><div class="stat-label">Date of Birth</div><div style="font-weight:600;" id="mp-dob"></div></div>
               <div><div class="stat-label">Admitted</div><div style="font-weight:600;" id="mp-admitted"></div></div>
+          <div><div class="stat-label">Course Ends</div><div style="font-weight:600;" id="mp-course-end">—</div></div>
             </div>
           </div>
         </div>
@@ -3404,6 +3407,7 @@ window.fbGetOne = fbGetOne;
 function startListeners() {
   const role = currentUser.role;
   const isStudentRole = role === 'student';
+  if (role === 'branch') return; // branch logins read only their own dashboard data (loaded on demand)
 
   // App Configuration — every signed-in account (Admin, Office Staff,
   // Teacher, etc.) listens for live updates so a change made by Admin in
@@ -5041,6 +5045,7 @@ async function submitAdmission() {
     batch: document.getElementById('adm-batch').value,
     courseType: document.getElementById('adm-coursetype').value,
     mode: document.getElementById('adm-mode').value,
+    branchId: (document.getElementById('adm-branch')||{}).value || '',
     admDate: document.getElementById('adm-date').value,
     duration: document.getElementById('adm-duration').value,
     customDueDate: document.getElementById('adm-duedate').value ? String(parseInt(document.getElementById('adm-duedate').value)) : null,
@@ -5238,6 +5243,7 @@ window.createLoginForExistingStudent = createLoginForExistingStudent;
 function clearAdmissionForm() {
   ['adm-rollno','adm-fname','adm-lname','adm-dob','adm-email','adm-address','adm-mobile','adm-totalfees','adm-guardian','adm-gmobile','adm-qual','adm-idnumber','adm-remarks','adm-duedate','adm-through'].forEach(id => document.getElementById(id).value='');
   ['adm-gender','adm-course','adm-batch','adm-idtype','adm-coursetype','adm-mode'].forEach(id => document.getElementById(id).selectedIndex=0);
+  { const _b = document.getElementById('adm-branch'); if (_b) _b.selectedIndex = 0; }
   document.getElementById('adm-date').value = todayStr();
   document.getElementById('adm-concession').value = '0';
   document.getElementById('adm-downpayment').value = '0';
@@ -5516,7 +5522,8 @@ function viewStudent(rollNo) {
         <div><span style="color:var(--muted);">Course:</span> <strong>${s.course}</strong></div>
         <div><span style="color:var(--muted);">Batch:</span> <strong>${s.batch.split('(')[0].trim()}</strong></div>
         <div><span style="color:var(--muted);">Admitted:</span> <strong>${formatDateDMY(s.admDate)}</strong></div>
-        <div><span style="color:var(--muted);">Duration:</span> <strong>${s.duration} months</strong></div>
+        <div><span style="color:var(--muted);">Duration:</span> <strong>${window.courseInfo(s).months || s.duration} months${window.courseInfo(s).fast ? ' (Fast Track)' : ''}</strong></div>
+        <div><span style="color:var(--muted);">Course Ends:</span> <strong>${window.courseInfo(s).endLabel}</strong></div>
         <div><span style="color:var(--muted);">Course Type:</span> <strong>${s.courseType||'Regular'}</strong></div>
         <div><span style="color:var(--muted);">Mode:</span> <strong>${s.mode||'Offline'}</strong></div>
         <div><span style="color:var(--muted);">Monthly Due Date:</span> <strong>${getInstallmentLabel(s)}</strong></div>
@@ -7704,9 +7711,9 @@ function loadStudentDashboard() {
   if (isTeacher) {
     progressCard.style.display='';
     const admDate = new Date(s.admDate);
-    const duration = parseInt(s.duration)||0;
-    const endDate = new Date(admDate);
-    endDate.setMonth(endDate.getMonth() + duration);
+    const _ci = window.courseInfo(s);
+    const duration = _ci.months;
+    const endDate = _ci.end ? new Date(_ci.end) : new Date(admDate);
     const today = new Date();
     const totalDays = Math.max(1,(endDate-admDate)/(1000*60*60*24));
     const elapsedDays = Math.min(totalDays, Math.max(0,(today-admDate)/(1000*60*60*24)));
@@ -7718,7 +7725,7 @@ function loadStudentDashboard() {
     const uniqueTopics = [...new Set(attLog.filter(a=>a.topic).map(a=>a.topic))];
     document.getElementById('sd-progress-body').innerHTML=`
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;">
-        <div><div class="stat-label">Duration</div><div style="font-weight:600;">${duration} months</div></div>
+        <div><div class="stat-label">Duration</div><div style="font-weight:600;">${duration} months${_ci.fast ? ' (Fast Track)' : ''}</div></div>
         <div><div class="stat-label">Start Date</div><div style="font-weight:600;">${formatDateDMY(s.admDate)}</div></div>
         <div><div class="stat-label">End Date</div><div style="font-weight:600;">${formatDateDMY(localDateStr(endDate))}</div></div>
       </div>
@@ -13089,6 +13096,316 @@ function renderSaSummary() {
         box.firstElementChild.appendChild(n)}
     }catch(e){console.warn('absent note',e)}
     return r};
+})();
+</script>
+
+<!-- ===== BRANCHES: admin manages branches / affiliated centres; branch dashboard; branch login ===== -->
+<style>
+.br-wrap{max-width:1180px}
+.br-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+.br-card h3{margin:0 0 2px;font-size:16px;color:var(--navy)}
+.br-sub{font-size:12.5px;color:var(--muted)}
+.br-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.br-grow{flex:1;min-width:0}
+.br-btn{border:0;border-radius:10px;padding:9px 14px;font:700 13px 'DM Sans',sans-serif;cursor:pointer;background:var(--navy);color:#fff}
+.br-btn.o{background:#fff;color:var(--navy);border:1.5px solid var(--border)}.br-btn.g{background:#10b981}.br-btn.r{background:#fff;color:#b91c1c;border:1.5px solid #fecaca}.br-btn:disabled{opacity:.55}
+.br-tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:#eef2fb;color:var(--navy)}
+.br-ok{background:#dcfce7;color:#15803d}.br-no{background:#fee2e2;color:#b91c1c}.br-am{background:#fef3c7;color:#b45309}
+.br-form{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}.br-form .full{grid-column:1/-1}
+.br-form input,.br-form select,.br-form textarea{width:100%}
+.br-rr{display:flex;gap:6px;margin-bottom:6px}.br-rr input{flex:1;min-width:0}
+.br-x{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;width:34px;font-weight:700;cursor:pointer;flex:none}
+.br-add{border:1.5px dashed var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:6px 12px;font:700 13px 'DM Sans',sans-serif;cursor:pointer;margin-bottom:6px}
+.br-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.br-st{background:#fff;border:1px solid var(--border);border-radius:12px;padding:11px 14px;border-left:4px solid var(--c,var(--navy))}
+.br-st.click{cursor:pointer}.br-st.click:hover{box-shadow:0 4px 14px rgba(15,37,87,.12)}
+.br-st small{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.br-st b{display:block;font-size:22px;color:var(--navy);margin-top:2px}
+.br-st i{font-style:normal;font-size:11px;color:var(--muted)}
+.br-bar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.br-bar span.n{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br-bar .t{flex:1;height:10px;background:#e8edf6;border-radius:6px;overflow:hidden}.br-bar .t i{display:block;height:100%;background:var(--brand-orange)}
+.br-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.br-tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);padding:8px 8px;border-bottom:1.5px solid var(--border)}
+.br-tbl td{padding:9px 8px;border-bottom:1px solid var(--border)}
+.br-link{color:#1d4ed8;font-weight:700;cursor:pointer;text-decoration:underline}
+.br-msg{padding:10px 12px;border-radius:10px;margin-bottom:12px;font-weight:600;font-size:13px}
+.br-ov{position:fixed;inset:0;z-index:400;background:rgba(5,10,30,.6);display:none;align-items:center;justify-content:center;padding:14px}
+.br-ov.show{display:flex}
+.br-md{background:#fff;border-radius:16px;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:16px}
+.br-md img{max-width:100%;border-radius:10px;border:1px solid var(--border)}
+.br-pick{max-height:300px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+.br-pick label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer}
+@media screen and (max-width:900px){
+  .br-stats{grid-template-columns:1fr 1fr;gap:8px}.br-st b{font-size:clamp(17px,5.2vw,21px)}
+  .br-form{grid-template-columns:1fr}
+  .br-bar span.n{width:95px}
+  .br-tbl thead{display:none}.br-tbl,.br-tbl tbody,.br-tbl tr,.br-tbl td{display:block;width:100%}
+  .br-tbl tr{border:1px solid var(--border);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+  .br-tbl td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:10px;text-align:right}
+  .br-tbl td::before{content:attr(data-l);color:var(--muted);font-weight:600;text-align:left;font-size:12px}
+  .br-md{max-height:94vh}
+}
+@media print{.br-wrap,.br-ov{display:none!important}}
+</style>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},FB=function(){return window.__fb};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var inr=function(n){return '₹'+(Math.round((+n||0)*100)/100).toLocaleString('en-IN')};
+  var fd=function(d){return d?(typeof formatDateDMY==='function'?formatDateDMY(d):d):'—'};
+  var B={list:[],pays:[],loaded:false,cur:null,sigs:{},open:{}};
+  var isAdm=function(){return currentUser&&(currentUser.role==='admin'||currentUser.role==='hrmanager')};
+  /* ---- permissions, nav, pages ---- */
+  ['admin','hrmanager'].forEach(function(r){if(PERMISSIONS[r]&&PERMISSIONS[r].pages.indexOf('branches')<0)PERMISSIONS[r].pages.push('branches')});
+  if(!PERMISSIONS.branch)PERMISSIONS.branch={pages:['branchdash'],canEnter:false,canModify:false};
+  function navItem(id,page,icon,label,hide){var d=document.createElement('div');d.className='nav-item';d.id=id;d.setAttribute('onclick',"navTo('"+page+"',this)");d.innerHTML='<span class="icon">'+icon+'</span> '+label;if(hide)d.style.display='none';return d}
+  var nm=$('nav-master');if(nm)nm.insertAdjacentElement('afterend',navItem('nav-branches','branches','🏢','Branches',true));
+  var nd=$('nav-dashboard');if(nd)nd.insertAdjacentElement('afterend',navItem('nav-branchdash','branchdash','🏢','Branch Dashboard',true));
+  var pr=$('page-resources');
+  ['page-branches','page-branchdash'].forEach(function(id){var d=document.createElement('div');d.id=id;d.className='page';d.innerHTML='<div class="br-wrap" id="'+id+'-in"></div>';pr.insertAdjacentElement('afterend',d)});
+  function msg(box,t,ok){var m=$(box);if(m)m.innerHTML=t?'<div class="br-msg" style="background:'+(ok?'#dcfce7;color:#15803d':'#fee2e2;color:#b91c1c')+'">'+t+'</div>':''}
+  /* ---- data ---- */
+  async function loadAll(f){
+    if(B.loaded&&!f)return;
+    var a=await FB().getDocs(FB().collection(FB().firestoreDB,'branches')),b=await FB().getDocs(FB().collection(FB().firestoreDB,'branch_payments'));
+    B.list=a.docs.map(function(d){var o=d.data();o.id=d.id;return o}).sort(function(x,y){return(x.name||'').localeCompare(y.name||'')});
+    B.pays=b.docs.map(function(d){var o=d.data();o.id=d.id;return o}).sort(function(x,y){return(y.date||'').localeCompare(x.date||'')});
+    B.loaded=true;fillAdmissionSelect()}
+  function byId(id){return B.list.find(function(b){return b.id===id})}
+  function stuOf(b){return(window.students||[]).filter(function(s){return s.branchId===b.id})}
+  function nameOf(s){return((s.fname||'')+' '+(s.lname||'')).trim()}
+  function compute(b){
+    var st=stuOf(b),rolls={};st.forEach(function(s){rolls[s.rollNo]=1});
+    var byC={};st.forEach(function(s){byC[s.course||'—']=(byC[s.course||'—']||0)+1});
+    var coll=(window.payments||[]).filter(function(p){return rolls[p.rollNo]}).reduce(function(a,p){return a+(parseFloat(p.amount)||0)},0);
+    var pays=B.pays.filter(function(p){return p.branchId===b.id});
+    var due=Math.round(coll*(parseFloat(b.sharePct)||0))/100,paid=pays.reduce(function(a,p){return a+(parseFloat(p.amount)||0)},0);
+    var certs=(window.certificates||[]).filter(function(c){return rolls[c.rollNo]&&c.certNo&&c.status!=='Not Issued'}).map(function(c){return{rollNo:c.rollNo,name:c.studentName,course:c.course,certNo:c.certNo,status:c.status||'',date:c.givenDate||''}});
+    var courses={};st.forEach(function(s){if(s.course)courses[s.course]=1});(b.courses||[]).forEach(function(c){courses[c]=1});
+    var res=(window.resources||[]).filter(function(r){return courses[r.course]});
+    var marks=(window.marks||[]).filter(function(m){return rolls[m.rollNo]}).map(function(m){
+      var tot=m.total!==undefined?+m.total:(+m.obtainedMarks||0),mx=m.total!==undefined?(parseFloat(m.theoryMax||0)+parseFloat(m.practicalMax||0)):(+m.maxMarks||0);
+      return{rollNo:m.rollNo,subject:m.subject||'',exam:m.examName||m.exam||'',total:tot,max:mx,pct:mx>0?Math.round(tot/mx*100):0,grade:m.grade||''}});
+    var nmap={};st.forEach(function(s){nmap[s.rollNo]=nameOf(s)});marks.forEach(function(m){m.name=nmap[m.rollNo]||m.rollNo});
+    return{branchId:b.id,name:b.name,sharePct:parseFloat(b.sharePct)||0,
+      total:st.length,byCourse:Object.keys(byC).map(function(k){return{course:k,count:byC[k]}}).sort(function(a,b2){return b2.count-a.count}),
+      collected:coll,due:due,paid:paid,pending:Math.round((due-paid)*100)/100,
+      payments:pays.map(function(p){return{id:p.id,date:p.date,amount:p.amount,mode:p.mode||'',ref:p.ref||'',remarks:p.remarks||''}}),
+      certs:certs,materials:{count:res.length,ebooks:res.filter(function(r){return r.type==='ebook'}).length,videos:res.filter(function(r){return r.type==='video'}).length,courses:Object.keys(courses)},
+      students:st.map(function(s){return{rollNo:s.rollNo,name:nameOf(s),course:s.course||'',status:s.status||'Active'}}),marks:marks}}
+  async function sync(b,D){
+    try{var j=JSON.stringify(D);if(B.sigs[b.id]===j)return;B.sigs[b.id]=j;
+      var o=JSON.parse(j);o.updatedAt=Date.now();await window.fbSetDoc('branch_snapshots',b.id,o)}catch(e){console.warn('snapshot',e)}}
+  /* ---- admission form: branch field ---- */
+  function fillAdmissionSelect(){var s=$('adm-branch');if(!s)return;var v=s.value;s.innerHTML='<option value="">Head Office</option>'+B.list.filter(function(b){return b.active!==false}).map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>'}).join('');s.value=v}
+  var amf=document.querySelector('#adm-mode');
+  if(amf&&!$('adm-branch')){var g=amf.closest('.form-group'),n=document.createElement('div');n.className='form-group';n.innerHTML='<label>Branch / Centre</label><select id="adm-branch"><option value="">Head Office</option></select>';g.insertAdjacentElement('afterend',n)}
+  /* ================= BRANCH LIST + FORM (admin) ================= */
+  function listView(){
+    var h='<div id="br-msg"></div><div class="br-row" style="margin-bottom:12px"><div class="br-grow br-sub">Add new branches and affiliated centres, track their share, and give each branch its own login.</div><button class="br-btn g" onclick="BR.edit()">＋ Add branch</button></div>';
+    if(!B.list.length)h+='<div class="br-card" style="text-align:center;color:var(--muted)">No branches yet. Click “Add branch” to create one.</div>';
+    B.list.forEach(function(b){var n=stuOf(b).length;
+      h+='<div class="br-card"><div class="br-row"><div class="br-grow"><h3>'+esc(b.name)+'</h3><div class="br-sub">Manager: '+esc(b.manager||'—')+' · Spokesperson: '+esc(b.spokesperson||'—')+'</div><div class="br-sub">'+esc((b.phones||[]).join(', ')||'—')+' · Share '+(b.sharePct||0)+'% · Started '+fd(b.startDate)+'</div></div>'
+        +'<span class="br-tag '+(b.active===false?'br-no':'br-ok')+'">'+(b.active===false?'Inactive':'Active')+'</span><span class="br-tag">'+n+' students</span></div>'
+        +'<div class="br-sub" style="margin-top:6px">Courses: '+esc((b.courses||[]).join(', ')||'—')+'</div><div class="br-sub">Login: '+(b.loginEmail?esc(b.loginEmail):'not created yet')+'</div>'
+        +'<div class="br-row" style="margin-top:10px"><button class="br-btn" onclick="BR.dash(\''+b.id+'\')">📊 Dashboard</button><button class="br-btn o" onclick="BR.edit(\''+b.id+'\')">✏️ Edit</button><button class="br-btn o" onclick="BR.login(\''+b.id+'\')">🔑 '+(b.loginEmail?'Login':'Create login')+'</button><button class="br-btn r" onclick="BR.del(\''+b.id+'\')">🗑</button></div></div>'});
+    $('page-branches-in').innerHTML=h}
+  async function showList(f){
+    $('page-branches-in').innerHTML='<div class="br-sub">Loading…</div>';
+    try{await loadAll(f);listView();B.list.forEach(function(b){sync(b,compute(b))})}
+    catch(e){console.warn(e);$('page-branches-in').innerHTML='<div class="br-msg" style="background:#fee2e2;color:#b91c1c">Could not load branches. Publish the new Firestore rules (branches, branch_payments, branch_snapshots, certificate_images) and try again.</div>'}}
+  function repRow(v,ph,type,list){return '<div class="br-rr"><input type="'+type+'" value="'+esc(v)+'" placeholder="'+esc(ph)+'"'+(list?' list="br-courses"':'')+'><button type="button" class="br-x" title="Remove" onclick="this.parentNode.remove()">✕</button></div>'}
+  function rep(id,label,vals,ph,type,list){return '<div><label>'+label+'</label><div id="'+id+'">'+(vals&&vals.length?vals:['']).map(function(v){return repRow(v,ph,type,list)}).join('')+'</div><button type="button" class="br-add" onclick="BR.addRow(\''+id+'\',\''+ph+'\',\''+type+'\','+(list?1:0)+')">＋ Add</button></div>'}
+  function collect(id){return[].map.call(document.querySelectorAll('#'+id+' input'),function(i){return i.value.trim()}).filter(Boolean)}
+  function editor(b){
+    var c=((window.masterData&&masterData.courses)||[]).map(function(x){return x.name});
+    $('page-branches-in').innerHTML='<div id="br-msg"></div><div class="br-card"><h3>'+(b?'Edit branch':'New branch / affiliated centre')+'</h3><div class="br-form" style="margin-top:8px">'
+      +'<div class="full"><label>Centre name *</label><input id="bf-name" value="'+esc(b&&b.name)+'" placeholder="e.g. Explore Learning – Kunnamkulam"></div>'
+      +'<div><label>Spokesperson</label><input id="bf-spoke" value="'+esc(b&&b.spokesperson)+'"></div><div><label>Manager name</label><input id="bf-mgr" value="'+esc(b&&b.manager)+'"></div>'
+      +'<div class="full"><label>Address</label><textarea id="bf-addr" rows="2">'+esc(b&&b.address)+'</textarea></div>'
+      +rep('bf-phones','Phone numbers',b&&b.phones,'Phone number','tel',0)+rep('bf-emails','Email ids',b&&b.emails,'Email address','email',0)
+      +'<div class="full">'+rep('bf-courses','Courses provided',b&&b.courses,'Course name','text',1)+'<datalist id="br-courses">'+c.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist></div>'
+      +'<div><label>Share percentage (%)</label><input id="bf-share" type="number" min="0" max="100" step="0.01" value="'+esc(b?b.sharePct:'')+'" placeholder="e.g. 30"></div><div><label>Date started</label><input id="bf-start" type="date" value="'+esc(b&&b.startDate)+'"></div>'
+      +'<div><label>Status</label><select id="bf-active"><option value="1"'+(b&&b.active===false?'':' selected')+'>Active</option><option value="0"'+(b&&b.active===false?' selected':'')+'>Inactive</option></select></div></div>'
+      +'<div class="br-row" style="margin-top:14px"><button class="br-btn g" id="bf-save" onclick="BR.save(\''+(b?b.id:'')+'\')">💾 Save branch</button><button class="br-btn o" onclick="BR.list()">Cancel</button></div></div>'}
+  /* ================= DASHBOARD (shared by admin and branch login) ================= */
+  function dashHtml(D,mode,b,imgNote){
+    var adm=mode==='admin',h='<div id="br-msg"></div>';
+    if(adm)h+='<div class="br-row" style="margin-bottom:10px"><button class="br-btn o" onclick="BR.list()">← All branches</button><span class="br-grow"></span><button class="br-btn o" onclick="BR.edit(\''+b.id+'\')">✏️ Edit details</button></div>';
+    h+='<div class="br-card"><h3>'+esc(D.name)+'</h3><div class="br-sub">'+(b?'Manager: '+esc(b.manager||'—')+' · Spokesperson: '+esc(b.spokesperson||'—')+' · '+esc((b.phones||[]).join(', '))+' · Started '+fd(b.startDate):'')+'</div>'+(b&&b.address?'<div class="br-sub">'+esc(b.address)+'</div>':'')+(!adm&&D.updatedAt?'<div class="br-sub" style="margin-top:4px">Data updated: '+new Date(D.updatedAt).toLocaleString()+'</div>':'')+'</div>';
+    var st=function(l,v,sub,c,click){return '<div class="br-st'+(click?' click':'')+'" style="--c:'+c+'"'+(click?' onclick="BR.tg(\''+click+'\')"':'')+'><small>'+l+'</small><b>'+v+'</b><i>'+sub+'</i></div>'};
+    h+='<div class="br-stats">'+st('Total admissions',D.total,D.byCourse.length+' course(s)','#0f9d8a')+st('Fees collected',inr(D.collected),'from branch students','#3b6fd4')
+      +st('Share due',inr(D.due),D.sharePct+'% of fees collected','#f47b00')+st('Share paid',inr(D.paid),D.payments.length+' payment(s)','#16a34a')
+      +st('Share pending',inr(Math.max(D.pending,0)),D.pending<0?'Advance '+inr(-D.pending):'to be paid','#dc2626')
+      +st('Certificates issued',D.certs.length,'tap to view list','#8b5cf6','certs')+st('Study materials',D.materials.count,D.materials.ebooks+' e-books · '+D.materials.videos+' videos','#e0457b')
+      +st('Marksheets',new Set(D.marks.map(function(m){return m.rollNo})).size,'students with marks · tap to view','#0ea5e9','marks')+'</div>';
+    var mx=Math.max.apply(null,D.byCourse.map(function(x){return x.count}).concat([1]));
+    h+='<div class="br-card"><h3>Course-wise admissions</h3>'+(D.byCourse.length?D.byCourse.map(function(x){return '<div class="br-bar"><span class="n" title="'+esc(x.course)+'">'+esc(x.course)+'</span><span class="t"><i style="width:'+Math.round(x.count/mx*100)+'%"></i></span><b>'+x.count+'</b></div>'}).join(''):'<div class="br-sub">No admissions assigned to this branch yet.</div>')+'</div>';
+    /* share payments */
+    h+='<div class="br-card"><div class="br-row"><h3 class="br-grow">Share payments</h3>'+(adm?'<button class="br-btn g" onclick="BR.payForm()">＋ Record share payment</button>':'')+'</div><div id="br-payform"></div>'
+      +(D.payments.length?'<table class="br-tbl"><thead><tr><th>Date</th><th>Amount</th><th>Mode</th><th>Reference</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+D.payments.map(function(p){return '<tr><td data-l="Date">'+fd(p.date)+'</td><td data-l="Amount"><b>'+inr(p.amount)+'</b></td><td data-l="Mode">'+esc(p.mode)+'</td><td data-l="Reference">'+esc(p.ref||p.remarks||'—')+'</td>'+(adm?'<td><button class="br-btn r" onclick="BR.payDel(\''+p.id+'\')">🗑</button></td>':'')+'</tr>'}).join('')+'</tbody></table>':'<div class="br-sub" style="margin-top:6px">No share payments recorded yet.</div>')+'</div>';
+    /* certificates */
+    h+='<div class="br-card" id="br-sec-certs" style="'+(B.open.certs?'':'display:none')+'"><h3>Certificates issued ('+D.certs.length+')</h3>'+(D.certs.length?'<table class="br-tbl"><thead><tr><th>Std code</th><th>Name</th><th>Course</th><th>Certificate no.</th><th>Status</th></tr></thead><tbody>'+D.certs.map(function(c){return '<tr><td data-l="Std code"><b>'+esc(c.rollNo)+'</b></td><td data-l="Name">'+esc(c.name)+'</td><td data-l="Course">'+esc(c.course)+'</td><td data-l="Certificate no."><span class="br-link" onclick="BR.cert(\''+esc(c.certNo)+'\',\''+esc(c.rollNo)+'\')">'+esc(c.certNo)+'</span></td><td data-l="Status">'+esc(c.status)+'</td></tr>'}).join('')+'</tbody></table>':'<div class="br-sub">No certificates issued to branch students yet.</div>')+'</div>';
+    /* marksheets */
+    var ms={};D.marks.forEach(function(m){(ms[m.rollNo]=ms[m.rollNo]||{name:m.name,n:0,sum:0,mx:0}).n++;ms[m.rollNo].sum+=m.total;ms[m.rollNo].mx+=m.max});
+    h+='<div class="br-card" id="br-sec-marks" style="'+(B.open.marks?'':'display:none')+'"><h3>Marksheets</h3>'+(Object.keys(ms).length?'<table class="br-tbl"><thead><tr><th>Std code</th><th>Name</th><th>Subjects</th><th>Overall</th><th></th></tr></thead><tbody>'+Object.keys(ms).map(function(r){var m=ms[r],p=m.mx?Math.round(m.sum/m.mx*100):0;return '<tr><td data-l="Std code"><b>'+esc(r)+'</b></td><td data-l="Name">'+esc(m.name)+'</td><td data-l="Subjects">'+m.n+'</td><td data-l="Overall">'+m.sum+' / '+m.mx+' ('+p+'%)</td><td><span class="br-link" onclick="BR.sheet(\''+esc(r)+'\')">View marksheet</span></td></tr>'}).join('')+'</tbody></table>':'<div class="br-sub">No marks entered for branch students yet.</div>')+'</div>';
+    /* students */
+    h+='<div class="br-card"><div class="br-row"><h3 class="br-grow">Branch students ('+D.students.length+')</h3>'+(adm?'<button class="br-btn g" onclick="BR.assign()">＋ Add existing students</button>':'')+'</div>'
+      +(D.students.length?'<table class="br-tbl"><thead><tr><th>Std code</th><th>Name</th><th>Course</th><th>Status</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+D.students.map(function(s){return '<tr><td data-l="Std code"><b>'+esc(s.rollNo)+'</b></td><td data-l="Name">'+esc(s.name)+'</td><td data-l="Course">'+esc(s.course)+'</td><td data-l="Status">'+esc(s.status)+'</td>'+(adm?'<td><span class="br-link" onclick="BR.unassign(\''+esc(s.rollNo)+'\')">Remove</span></td>':'')+'</tr>'}).join('')+'</tbody></table>':'<div class="br-sub" style="margin-top:6px">No students yet. New admissions choose the branch on the Admission form, or use “Add existing students”.</div>')+'</div>';
+    return h}
+  var curD=null;
+  async function showDash(id){
+    var b=byId(id);if(!b)return;B.cur=id;$('page-branches-in').innerHTML='<div class="br-sub">Loading…</div>';
+    curD=compute(b);$('page-branches-in').innerHTML=dashHtml(curD,'admin',b);sync(b,curD)}
+  function modal(html){var o=$('br-ov');if(!o){o=document.createElement('div');o.id='br-ov';o.className='br-ov';o.onclick=function(e){if(e.target===o)o.classList.remove('show')};document.body.appendChild(o)}o.innerHTML='<div class="br-md">'+html+'</div>';o.classList.add('show')}
+  function closeM(){var o=$('br-ov');if(o)o.classList.remove('show')}
+  function ckey(n){return 'c_'+String(n).replace(/[^A-Za-z0-9_-]/g,'_')}
+  function shrink(file){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var m=1500,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    var q=.82,u=c.toDataURL('image/jpeg',q);while(u.length>880000&&q>.35){q-=.1;u=c.toDataURL('image/jpeg',q)}if(u.length>880000){var c2=document.createElement('canvas');c2.width=Math.round(c.width*.6);c2.height=Math.round(c.height*.6);c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);u=c2.toDataURL('image/jpeg',.7)}res(u)};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
+  window.BR={
+    list:function(){showList(false)},
+    edit:function(id){var go=function(){editor(id?byId(id):null)};B.loaded?go():loadAll().then(go)},
+    addRow:function(id,ph,type,list){$(id).insertAdjacentHTML('beforeend',repRow('',ph,type,!!list));var i=$(id).lastChild.querySelector('input');if(i)i.focus()},
+    save:async function(id){
+      var name=$('bf-name').value.trim();if(!name)return msg('br-msg','Enter the centre name.');
+      var sh=$('bf-share').value===''?0:parseFloat($('bf-share').value);if(isNaN(sh)||sh<0||sh>100)return msg('br-msg','Share percentage must be between 0 and 100.');
+      var emails=collect('bf-emails'),bad=emails.filter(function(e){return!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)});if(bad.length)return msg('br-msg','Check this email id: '+esc(bad[0]));
+      var o=id?byId(id):{},nid=id||('BR'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+      var d=Object.assign({},o,{name:name,spokesperson:$('bf-spoke').value.trim(),manager:$('bf-mgr').value.trim(),address:$('bf-addr').value.trim(),phones:collect('bf-phones'),emails:emails,courses:collect('bf-courses'),sharePct:sh,startDate:$('bf-start').value,active:$('bf-active').value==='1',updatedBy:currentUser.name,updatedAt:Date.now()});
+      delete d.id;if(!id){d.createdBy=currentUser.name;d.createdAt=Date.now()}
+      var b=$('bf-save');b.disabled=true;b.textContent='Saving…';
+      var ok=await window.fbSetDoc('branches',nid,d);b.disabled=false;b.textContent='💾 Save branch';
+      if(!ok)return msg('br-msg','Could not save. Check the connection and that the branches rule is published.');
+      d.id=nid;var i=B.list.findIndex(function(x){return x.id===nid});if(i<0)B.list.push(d);else B.list[i]=d;B.list.sort(function(x,y){return(x.name||'').localeCompare(y.name||'')});fillAdmissionSelect();
+      listView();msg('br-msg','Branch saved.',true)},
+    del:async function(id){var b=byId(id);if(!b)return;if(stuOf(b).length)return msg('br-msg','This branch still has '+stuOf(b).length+' student(s). Remove them from the branch first, or mark the branch Inactive.');
+      if(!confirm('Delete “'+b.name+'”? Share payment records for it are kept.'))return;if(await window.fbDeleteDoc('branches',id)){B.list=B.list.filter(function(x){return x.id!==id});fillAdmissionSelect();listView()}},
+    dash:function(id){showDash(id)},
+    tg:function(k){B.open[k]=!B.open[k];var e=$('br-sec-'+k);if(e){e.style.display=B.open[k]?'':'none';if(B.open[k])e.scrollIntoView({behavior:'smooth',block:'start'})}},
+    /* share payments */
+    payForm:function(){var t=(window.todayStr?todayStr():new Date().toISOString().slice(0,10));
+      $('br-payform').innerHTML='<div class="br-form" style="margin:10px 0"><div><label>Date</label><input type="date" id="bp-date" value="'+t+'"></div><div><label>Amount (₹)</label><input type="number" id="bp-amt" min="0"></div><div><label>Mode</label><select id="bp-mode"><option>Bank Transfer</option><option>UPI</option><option>Cash</option><option>Cheque</option></select></div><div><label>Reference / remarks</label><input id="bp-ref"></div><div class="full br-row"><button class="br-btn g" onclick="BR.paySave()">Save payment</button><button class="br-btn o" onclick="document.getElementById(\'br-payform\').innerHTML=\'\'">Cancel</button></div></div>'},
+    paySave:async function(){var a=parseFloat($('bp-amt').value);if(!(a>0))return msg('br-msg','Enter the amount paid.');if(!$('bp-date').value)return msg('br-msg','Choose the date.');
+      var id='BP'+Date.now().toString(36),d={branchId:B.cur,amount:a,date:$('bp-date').value,mode:$('bp-mode').value,ref:$('bp-ref').value.trim(),recordedBy:currentUser.name,recordedAt:Date.now()};
+      if(!(await window.fbSetDoc('branch_payments',id,d)))return msg('br-msg','Could not save the payment.');d.id=id;B.pays.unshift(d);showDash(B.cur);msg('br-msg','Share payment recorded.',true)},
+    payDel:async function(id){if(!confirm('Delete this share payment record?'))return;if(await window.fbDeleteDoc('branch_payments',id)){B.pays=B.pays.filter(function(p){return p.id!==id});showDash(B.cur)}},
+    /* students in branch */
+    assign:function(){
+      var free=(window.students||[]).filter(function(s){return!s.branchId});
+      modal('<h3 style="margin:0 0 8px">Add existing students to this branch</h3><input id="ba-q" placeholder="Search name or roll no" oninput="BR.assignFilter()" style="width:100%;margin-bottom:8px"><div class="br-pick" id="ba-list">'+free.map(function(s){return '<label data-q="'+esc((nameOf(s)+' '+s.rollNo).toLowerCase())+'"><input type="checkbox" value="'+esc(s.rollNo)+'"> <span><b>'+esc(s.rollNo)+'</b> · '+esc(nameOf(s))+' <span class="br-sub">'+esc(s.course||'')+'</span></span></label>'}).join('')+(free.length?'':'<div class="br-sub" style="padding:10px">All students are already assigned to a branch.</div>')+'</div><div class="br-row" style="margin-top:10px"><button class="br-btn g" onclick="BR.assignSave()">Add selected</button><button class="br-btn o" onclick="BR.close()">Cancel</button></div>')},
+    assignFilter:function(){var q=$('ba-q').value.toLowerCase();[].forEach.call(document.querySelectorAll('#ba-list label'),function(l){l.style.display=l.dataset.q.indexOf(q)>=0?'':'none'})},
+    assignSave:async function(){var sel=[].map.call(document.querySelectorAll('#ba-list input:checked'),function(i){return i.value});if(!sel.length)return;
+      var arr=window.students,prev={};arr.forEach(function(s){if(sel.indexOf(s.rollNo)>=0){prev[s.rollNo]=s.branchId;s.branchId=B.cur}});
+      var ok=await DB.set('students',arr);if(!ok){arr.forEach(function(s){if(s.rollNo in prev)s.branchId=prev[s.rollNo]});return alert('Could not save. Nothing was changed.')}closeM();showDash(B.cur);msg('br-msg',sel.length+' student(s) added to the branch.',true)},
+    unassign:async function(roll){if(!confirm('Remove '+roll+' from this branch?'))return;var arr=window.students,s=arr.find(function(x){return x.rollNo===roll});if(!s)return;var p=s.branchId;s.branchId='';
+      if(!(await DB.set('students',arr))){s.branchId=p;return alert('Could not save.')}showDash(B.cur)},
+    close:closeM,
+    /* certificate image */
+    cert:async function(no,roll){
+      var adm=isAdm()||(currentUser&&currentUser.role==='office');
+      modal('<h3 style="margin:0 0 4px">Certificate '+esc(no)+'</h3><div class="br-sub" style="margin-bottom:8px">Student code '+esc(roll)+'</div><div id="bc-img" class="br-sub">Loading image…</div>'+(adm?'<div style="margin-top:12px"><label style="font-size:12px;font-weight:600;color:var(--muted)">Upload / replace certificate image</label><input type="file" id="bc-file" accept="image/*" onchange="BR.certUp(this,\''+esc(no)+'\',\''+esc(roll)+'\')"><div id="bc-msg"></div></div>':'')+'<div class="br-row" style="margin-top:12px"><button class="br-btn o" onclick="BR.close()">Close</button></div>');
+      try{var s=await FB().getDoc(FB().doc(FB().firestoreDB,'certificate_images',ckey(no)));var d=s.exists()?s.data():null;
+        $('bc-img').innerHTML=d&&d.image?'<img src="'+d.image+'" alt="Certificate '+esc(no)+'">':'No image has been uploaded for this certificate yet.'+(adm?'':' Please contact the head office.')}
+      catch(e){console.warn(e);$('bc-img').textContent='Could not load the image.'}},
+    certUp:async function(inp,no,roll){var f=inp.files&&inp.files[0];if(!f)return;var m=$('bc-msg');m.textContent='Processing…';
+      try{var u=await shrink(f);var st=(window.students||[]).find(function(s){return s.rollNo===roll});
+        var ok=await window.fbSetDoc('certificate_images',ckey(no),{certNo:no,rollNo:roll,branchId:(st&&st.branchId)||'',image:u,uploadedBy:currentUser.name,at:Date.now()});
+        if(ok){$('bc-img').innerHTML='<img src="'+u+'" alt="Certificate">';m.innerHTML='<span style="color:#15803d;font-weight:600">Image saved.</span>'}else m.textContent='Could not save the image.'}
+      catch(e){console.warn(e);m.textContent='That file could not be read as an image.'}},
+    sheet:function(roll){
+      var rows=(curD&&curD.marks||[]).filter(function(m){return m.rollNo===roll});var n=rows.length?rows[0].name:roll;
+      modal('<h3 style="margin:0 0 4px">Marksheet — '+esc(n)+'</h3><div class="br-sub" style="margin-bottom:8px">Std code '+esc(roll)+'</div><table class="br-tbl"><thead><tr><th>Subject</th><th>Exam</th><th>Marks</th><th>%</th><th>Grade</th></tr></thead><tbody>'+rows.map(function(m){return '<tr><td data-l="Subject"><b>'+esc(m.subject)+'</b></td><td data-l="Exam">'+esc(m.exam)+'</td><td data-l="Marks">'+m.total+' / '+m.max+'</td><td data-l="%">'+m.pct+'%</td><td data-l="Grade">'+esc(m.grade||'—')+'</td></tr>'}).join('')+'</tbody></table><div class="br-row" style="margin-top:12px"><button class="br-btn o" onclick="BR.close()">Close</button></div>')},
+    /* branch login */
+    login:function(id){var b=byId(id);if(!b)return;
+      modal('<h3 style="margin:0 0 6px">Branch login — '+esc(b.name)+'</h3>'+(b.loginEmail?'<div class="br-sub" style="margin-bottom:8px">Current login: <b>'+esc(b.loginEmail)+'</b>. To change the password or deactivate it, use User Management.</div>':'<div class="br-sub" style="margin-bottom:8px">The branch will see only its own dashboard (read-only).</div>')
+        +'<div class="br-form"><div class="full"><label>Login email'+(b.loginEmail?' (new login)':'')+'</label><input id="bl-email" type="email" value="'+esc((b.emails||[])[0]||'')+'"></div><div class="full"><label>Password (min 6 characters)</label><input id="bl-pw" type="text" autocomplete="off"></div></div><div id="bl-msg"></div><div class="br-row" style="margin-top:12px"><button class="br-btn g" id="bl-go" onclick="BR.loginSave(\''+id+'\')">Create login</button><button class="br-btn o" onclick="BR.close()">Cancel</button></div>')},
+    loginSave:async function(id){var b=byId(id),em=$('bl-email').value.trim().toLowerCase(),pw=$('bl-pw').value;var m=$('bl-msg');
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){m.innerHTML='<div class="br-msg" style="background:#fee2e2;color:#b91c1c">Enter a valid email.</div>';return}
+      if(pw.length<6){m.innerHTML='<div class="br-msg" style="background:#fee2e2;color:#b91c1c">Password must be at least 6 characters.</div>';return}
+      var btn=$('bl-go');btn.disabled=true;btn.textContent='Creating…';
+      try{var uid=await createOrReclaimAuthUser(em,pw);window.fbSignOut(window.secondaryAuth).catch(function(){});
+        var ok=await DB.setDoc('users',uid,{name:b.name,email:em,role:'branch',branchId:b.id,active:true,createdAt:window.serverTimestamp(),createdBy:currentUser.uid});
+        if(!ok)throw new Error('profile save failed');
+        var d=Object.assign({},b);delete d.id;d.loginEmail=em;d.loginUid=uid;await window.fbSetDoc('branches',b.id,d);b.loginEmail=em;b.loginUid=uid;
+        sync(b,compute(b));m.innerHTML='<div class="br-msg" style="background:#dcfce7;color:#15803d">Login created. Email: '+esc(em)+' · Password: '+esc(pw)+'. Share these with the branch.</div>';listView()}
+      catch(e){console.warn(e);m.innerHTML='<div class="br-msg" style="background:#fee2e2;color:#b91c1c">Could not create the login: '+esc(window.friendlyAuthError?friendlyAuthError(e):(e.message||'unknown error'))+'</div>'}
+      btn.disabled=false;btn.textContent='Create login'}
+  };
+  /* ================= BRANCH USER'S OWN DASHBOARD ================= */
+  async function showBranchUser(){
+    var box=$('page-branchdash-in');box.innerHTML='<div class="br-sub">Loading…</div>';var id=currentUser.branchId;
+    try{var b=(await FB().getDoc(FB().doc(FB().firestoreDB,'branches',id)));var bd=b.exists()?Object.assign({id:id},b.data()):null;
+      var s=await FB().getDoc(FB().doc(FB().firestoreDB,'branch_snapshots',id));
+      if(!s.exists()){box.innerHTML='<div class="br-card">Your dashboard data is not ready yet. Please ask the head office to open your branch once so it can be prepared.</div>';return}
+      curD=s.data();box.innerHTML=dashHtml(curD,'branch',bd)}
+    catch(e){console.warn(e);box.innerHTML='<div class="br-msg" style="background:#fee2e2;color:#b91c1c">Could not load your dashboard. Please try again later.</div>'}}
+  /* ---- hooks ---- */
+  var _a=window.applyRoleUI;window.applyRoleUI=function(){var r=_a.apply(this,arguments);
+    var role=currentUser&&currentUser.role,n=$('nav-branches');if(n)n.style.display=canAccess('branches')?'':'none';
+    var bd=$('nav-branchdash');if(bd)bd.style.display=role==='branch'?'':'none';
+    if(role==='branch'){
+      [].forEach.call(document.querySelectorAll('#staff-nav-groups .nav-item,#staff-nav-groups .sidebar-section'),function(e){if(e.id!=='nav-branchdash')e.style.display='none'});
+      ['admin-section','hr-section'].forEach(function(i){var e=$(i);if(e)e.style.display='none'});
+      var rb=$('readonly-banner');if(rb)rb.classList.remove('visible');
+      setTimeout(function(){navTo('branchdash',$('nav-branchdash'))},0)}
+    return r};
+  var _n=window.navTo;window.navTo=function(p){var r=_n.apply(this,arguments);
+    if(p==='branches'&&canAccess(p)){$('page-title').textContent='Branches';showList(false)}
+    if(p==='branchdash'&&canAccess(p)){$('page-title').textContent='Branch Dashboard';showBranchUser()}
+    if(p==='admission'&&currentUser&&(isAdm()||currentUser.role==='office')){loadAll().catch(function(){})}
+    return r};
+})();
+</script>
+
+<script>
+/* Course end date = joining date + course duration (Master Data). Fast Track = half the duration.
+   Staff use the live Master Data duration; student logins use the duration kept on their own record
+   (kept in sync when a course duration is changed in Master Data). */
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function addMonths(d,m){var e=new Date(d.getTime()),day=d.getDate();e.setMonth(e.getMonth()+m);if(e.getDate()!==day)e.setDate(0);return e}
+  window.courseInfo=function(s){
+    s=s||{};
+    var staff=!(typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='student');
+    var mc=staff&&(window.masterData&&masterData.courses||[]).find(function(c){return c.name===s.course});
+    var base=mc&&parseFloat(mc.duration)>0?parseFloat(mc.duration):(parseFloat(s.duration)||0);
+    var fast=String(s.courseType||'').toLowerCase().replace(/[\s-]/g,'')==='fasttrack';
+    var months=fast?base/2:base,start=null,end=null;
+    if(s.admDate){var m=String(s.admDate).slice(0,10).split('-');if(m.length===3)start=new Date(+m[0],+m[1]-1,+m[2])}
+    if(start&&!isNaN(start)&&months>0){var w=Math.floor(months),f=months-w;end=addMonths(start,w);if(f>0)end.setDate(end.getDate()+Math.round(f*30))}
+    var lbl=end?(typeof formatDateDMY==='function'&&typeof localDateStr==='function'?formatDateDMY(localDateStr(end)):end.toDateString()):'—';
+    return{base:base,months:months,fast:fast,start:start,end:end,endLabel:lbl,fromMaster:!!mc}};
+  function setEnd(id,s){var e=$(id);if(!e||!s)return;var c=window.courseInfo(s);
+    e.innerHTML=c.end?c.endLabel+(c.fast?' <span style="font-size:11px;font-weight:600;color:#b45309;background:#fef3c7;border-radius:10px;padding:2px 8px;white-space:nowrap">Fast Track · '+c.months+' of '+c.base+' months</span>':'<span style="font-size:11px;font-weight:500;color:var(--muted)"> ('+c.months+' months)</span>'):'—'}
+  function wrap(name,fn){var o=window[name];if(typeof o==='function')window[name]=function(){var r=o.apply(this,arguments);try{fn()}catch(e){console.warn('course end',e)}return r}}
+  var me=function(){return(window.students||[]).find(function(x){return typeof currentUser!=='undefined'&&currentUser&&x.rollNo===currentUser.rollNo})};
+  wrap('loadStudentDashboard',function(){var r=($('sd-roll')||{}).textContent,s=(window.students||[]).find(function(x){return x.rollNo===r});setEnd('sd-course-end',s)});
+  wrap('loadMyDashboard',function(){setEnd('md-course-end',me())});
+  wrap('loadMyProfile',function(){setEnd('mp-course-end',me())});
+  /* when a course duration is changed in Master Data, update the students of that course */
+  function syncCourse(c){
+    var arr=window.students||[],ch=[];
+    arr.forEach(function(s){var st=typeof normStatus==='function'?normStatus(s.status):s.status;
+      if(s.course===c.name&&st!=='Completed'&&st!=='Drop Out'&&String(s.duration)!==String(c.duration)){s.duration=String(c.duration);ch.push(s)}});
+    return ch}
+  async function syncSave(ch,label){
+    if(!ch.length){if(label)showAlert('master-alert','success','Student durations already match Master Data.');return true}
+    var ok=await DB.set('students',window.students);
+    showAlert('master-alert',ok?'success':'error',ok?'✅ Course duration updated for '+ch.length+' student(s)'+(label||'')+'. Course end dates now follow the new duration.':'❌ The student records could not be updated. Only Admin, HR Manager and Office accounts can update students.');
+    return ok}
+  var o=window.saveMasterItemConfirmed;
+  if(typeof o==='function')window.saveMasterItemConfirmed=async function(){
+    var before=null;try{if(masterEditType==='course'&&masterEditIdx>=0)before=String(masterData.courses[masterEditIdx].duration)}catch(e){}
+    var r=await o.apply(this,arguments);
+    try{if(before!==null){var c=masterData.courses[masterEditIdx];if(c&&String(c.duration)!==before){var ch=syncCourse(c);await syncSave(ch,'')}}}catch(e){console.warn('duration sync',e)}
+    return r};
+  window.syncStudentDurations=async function(){
+    var all=[];(window.masterData&&masterData.courses||[]).forEach(function(c){all=all.concat(syncCourse(c))});
+    await syncSave(all,'')};
+  var list=$('master-courses-list');
+  if(list&&!$('master-sync-btn')){var d=document.createElement('div');d.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid var(--border)';
+    d.innerHTML='<button class="btn" id="master-sync-btn" style="padding:6px 12px;font-size:12px" onclick="syncStudentDurations()">🔄 Update student durations from Master Data</button><div style="font-size:11.5px;color:var(--muted);margin-top:6px">Sets each active student’s duration to their course’s duration above. Course end dates are calculated from it (Fast Track = half).</div>';
+    list.insertAdjacentElement('afterend',d)}
 })();
 </script>
 
