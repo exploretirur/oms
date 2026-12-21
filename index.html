@@ -298,6 +298,42 @@ textarea { min-height: 80px; resize: vertical; }
   .cal-day-tag { display: none; }
   .cal-day-label { display: none; }
 }
+/* ===== CALENDAR: course-wise present/absent counts + day popup ===== */
+.cal-day.cal-has-data { aspect-ratio: auto; min-height: 96px; justify-content: flex-start; gap: 4px; }
+.cal-counts { display:flex; flex-direction:column; gap:2px; margin-top:2px; min-width:0; }
+.cal-count-row { display:flex; align-items:center; gap:4px; font-size:10px; line-height:1.25; min-width:0; }
+.cal-count-course { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--navy); font-weight:600; }
+.cal-count-p, .cal-count-a { flex:none; font-weight:700; padding:0 5px; border-radius:8px; }
+.cal-count-p { background:#dcfce7; color:#15803d; }
+.cal-count-a { background:#fee2e2; color:#b91c1c; }
+.cal-count-more { font-size:9.5px; color:var(--muted); font-weight:600; }
+.cal-day-legend-note { font-size:12px; color:var(--muted); margin:-6px 0 12px; }
+.cal-count-total { display:none; }
+@media (max-width: 700px) {
+  .cal-day.cal-has-data { min-height: 58px; }
+  .cal-count-row, .cal-count-more { display:none; }
+  .cal-count-total { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10px; }
+}
+.dp-summary { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+.dp-pill { flex:1; min-width:110px; text-align:center; padding:10px 8px; border-radius:10px; background:#f8fafd; }
+.dp-pill b { display:block; font-size:20px; }
+.dp-pill span { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+.dp-course { border:1.5px solid var(--border); border-radius:12px; margin-bottom:14px; overflow:hidden; }
+.dp-course-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:10px 14px; background:#f8fafd; border-bottom:1px solid var(--border); }
+.dp-course-head h4 { margin:0; font-size:14.5px; color:var(--navy); }
+.dp-topics { padding:10px 14px; border-bottom:1px solid #f1f5f9; font-size:13px; }
+.dp-topics .dp-lbl { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin-bottom:5px; }
+.dp-topic-chip { display:inline-block; margin:2px 6px 2px 0; padding:3px 10px; border-radius:20px; background:#ccfbf1; color:#0f766e; font-size:12px; font-weight:600; }
+.dp-cols { display:grid; grid-template-columns:1fr 1fr; }
+.dp-col { padding:10px 14px; min-width:0; }
+.dp-col + .dp-col { border-left:1px solid #f1f5f9; }
+.dp-col h5 { margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
+.dp-col.p h5 { color:#15803d; } .dp-col.a h5 { color:#b91c1c; }
+.dp-stu { padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:13px; }
+.dp-stu:last-child { border-bottom:0; }
+.dp-stu small { display:block; color:var(--muted); font-size:11.5px; margin-top:1px; }
+.dp-none { color:var(--muted); font-size:12.5px; padding:6px 0; }
+@media (max-width: 700px) { .dp-cols { grid-template-columns:1fr; } .dp-col + .dp-col { border-left:0; border-top:1px solid #f1f5f9; } }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th { background: #f8fafd; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); padding: 10px 14px; text-align: left; border-bottom: 1.5px solid var(--border); }
 td { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
@@ -1409,7 +1445,10 @@ tr:hover td { background: #f8fafd; }
           <span class="cal-legend-item"><span class="cal-dot cal-dot-green"></span> Working Day</span>
           <span class="cal-legend-item"><span class="cal-dot cal-dot-red"></span> Sunday</span>
           <span class="cal-legend-item"><span class="cal-dot cal-dot-orange"></span> Holiday</span>
+          <span class="cal-legend-item"><span class="cal-count-p" style="font-size:10px;">P</span> Present students</span>
+          <span class="cal-legend-item"><span class="cal-count-a" style="font-size:10px;">A</span> Absent students</span>
         </div>
+        <div class="cal-day-legend-note" id="cal-scope-note">Each date shows course-wise Present (P) and Absent (A) counts. Click a date to see student names and topics covered.</div>
         <div class="cal-weekdays">
           <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
         </div>
@@ -1490,6 +1529,17 @@ tr:hover td { background: #f8fafd; }
         <div class="table-wrap">
           <table><thead><tr><th>Date</th><th>Roll No</th><th>Name</th></tr></thead><tbody id="cal-present-list-body"></tbody></table>
         </div>
+      </div>
+    </div>
+
+    <!-- Calendar day popup: course-wise present/absent students + topics covered -->
+    <div class="modal-backdrop" id="cal-day-modal">
+      <div class="modal" style="max-width:780px;width:94%;max-height:88vh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;">
+          <h3 id="cal-day-modal-title" style="margin:0;">Day Details</h3>
+          <button class="btn btn-outline" onclick="closeModal('cal-day-modal')" style="padding:4px 12px;font-size:16px;">✕</button>
+        </div>
+        <div id="cal-day-modal-body"></div>
       </div>
     </div>
 
@@ -3472,6 +3522,7 @@ function startListeners() {
   if (!isStudentRole) {
     listenCol('absences', data => {
       window.absences = data;
+      if (document.getElementById('page-calendar') && document.getElementById('page-calendar').classList.contains('active')) renderCalendar();
       if (document.getElementById('page-absent-list').classList.contains('active')) renderAbsentHistory();
       if (document.getElementById('page-attendance').classList.contains('active')) loadAttStudents();
     });
@@ -3479,6 +3530,7 @@ function startListeners() {
   // Students only ever get THEIR OWN attendance rows.
   listenCol('attendance', data => {
     window.attendance = data;
+    if (!isStudentRole && document.getElementById('page-calendar') && document.getElementById('page-calendar').classList.contains('active')) renderCalendar();
     if (document.getElementById('page-attendance-report').classList.contains('active')) generateAttReport();
     refreshDashboard();
     if (!isStudentRole) {
@@ -9663,6 +9715,7 @@ function populateCourseBatchSelects() {
     sel.innerHTML = placeholder + masterData.batches.map(b=>`<option value="${b.name} (${b.time})">${b.name} (${b.time})</option>`).join('');
     if (prev && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
   });
+  if (typeof calApplyTeacherCourseFilter === 'function') calApplyTeacherCourseFilter();
 }
 
 // ============================================================
@@ -9703,6 +9756,8 @@ function renderCalendar() {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const todayStrVal = todayStr();
 
+  calApplyTeacherCourseFilter();
+  const dayIndex = calBuildMonthIndex(calMonthKey(year, month));
   let html = '';
   for (let i = 0; i < firstDay; i++) html += `<div class="cal-day cal-empty"></div>`;
   for (let d = 1; d <= daysInMonth; d++) {
@@ -9714,16 +9769,155 @@ function renderCalendar() {
     else if (dow === 0) { cls = 'day-sunday'; tag = 'Sunday'; }
     const isToday = dateStr === todayStrVal;
     const isSelected = dateStr === calState.selectedDate;
+    const courseRows = dayIndex[dateStr] ? Object.keys(dayIndex[dateStr]).sort((a, b) => a.localeCompare(b)) : [];
+    let countsHtml = '';
+    if (courseRows.length) {
+      const MAXROWS = 3;
+      let totP = 0, totA = 0;
+      courseRows.forEach(c => { totP += dayIndex[dateStr][c].p; totA += dayIndex[dateStr][c].a; });
+      countsHtml = '<div class="cal-counts">' + `<div class="cal-count-total"><span class="cal-count-p">P ${totP}</span><span class="cal-count-a">A ${totA}</span></div>` + courseRows.slice(0, MAXROWS).map(c => {
+        const v = dayIndex[dateStr][c];
+        return `<div class="cal-count-row" title="${_escHtml(c)} — Present: ${v.p}, Absent: ${v.a}"><span class="cal-count-course">${_escHtml(c)}</span><span class="cal-count-p">P ${v.p}</span><span class="cal-count-a">A ${v.a}</span></div>`;
+      }).join('') + (courseRows.length > MAXROWS ? `<div class="cal-count-more">+${courseRows.length - MAXROWS} more course${courseRows.length - MAXROWS > 1 ? 's' : ''}</div>` : '') + '</div>';
+    }
     html += `
-      <div class="cal-day ${cls} ${isToday ? 'cal-today' : ''} ${isSelected ? 'cal-selected' : ''}" onclick="calSelectDate('${dateStr}')">
+      <div class="cal-day ${cls} ${isToday ? 'cal-today' : ''} ${isSelected ? 'cal-selected' : ''} ${countsHtml ? 'cal-has-data' : ''}" onclick="calDayClick('${dateStr}')">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <span class="cal-day-num">${d}</span>
           <span class="cal-day-tag">${tag}</span>
         </div>
-        ${holiday ? `<div class="cal-day-label">${holiday.name}</div>` : ''}
+        ${holiday ? `<div class="cal-day-label">${_escHtml(holiday.name)}</div>` : ''}
+        ${countsHtml}
       </div>`;
   }
   document.getElementById('cal-grid').innerHTML = html;
+  const dm = document.getElementById('cal-day-modal');
+  if (dm && dm.classList.contains('open') && calState.popupDate) calRenderDayPopup(calState.popupDate);
+}
+
+// ---- Course-wise Present / Absent per date ----
+// Present/Absent come from attendance entries. Students the Office marked in the
+// Absent List (window.absences) also count as Absent unless that student already
+// has an attendance entry for the same date + course.
+// Teachers only see the courses assigned to their account (Users page → Courses).
+// Other roles (admin, manager, office, ...) see every course.
+function calAllowedCourses() {
+  if (!currentUser || currentUser.role !== 'teacher') return null;          // null = no restriction
+  return (currentUser.courses || []).map(c => String(c).trim().toLowerCase());
+}
+function calCourseAllowed(course) {
+  const allowed = calAllowedCourses();
+  return allowed === null || allowed.includes(String(course || '').trim().toLowerCase());
+}
+function calApplyTeacherCourseFilter() {
+  const allowed = calAllowedCourses();
+  const note = document.getElementById('cal-scope-note');
+  if (note) note.textContent = allowed === null
+    ? 'Each date shows course-wise Present (P) and Absent (A) counts. Click a date to see student names and topics covered.'
+    : (allowed.length
+        ? 'Showing only your courses: ' + currentUser.courses.join(', ') + '. Click a date to see student names and topics covered.'
+        : 'No courses are assigned to your account yet. Please ask the Admin to assign your courses.');
+  const sel = document.getElementById('cal-course');
+  if (sel && allowed !== null) [...sel.options].forEach(o => { if (o.value && !calCourseAllowed(o.value)) o.remove(); });
+}
+function calDayRecords(prefix) {
+  const recs = [];
+  const have = new Set();
+  (window.attendance || []).forEach(a => {
+    const date = String(a.date || '');
+    if (!date.startsWith(prefix)) return;
+    if (a.status !== 'Present' && a.status !== 'Absent') return;
+    if (!calCourseAllowed(a.course)) return;
+    have.add(`${a.rollNo}|${date}|${a.course || ''}`);
+    recs.push({ date, rollNo: a.rollNo, name: a.studentName || '', course: a.course || 'Unknown course', batch: a.batch || '', status: a.status, note: (a.topic || '').trim() });
+  });
+  const seen = new Set();
+  (window.absences || []).forEach(a => {
+    const date = String(a.date || '');
+    if (!date.startsWith(prefix)) return;
+    const k = `${a.rollNo}|${date}|${a.course || ''}`;
+    if (!calCourseAllowed(a.course)) return;
+    if (have.has(k) || seen.has(k)) return;
+    seen.add(k);
+    recs.push({ date, rollNo: a.rollNo, name: a.studentName || '', course: a.course || 'Unknown course', batch: a.batch || '', status: 'Absent', note: (a.reason || '').trim() });
+  });
+  return recs;
+}
+function calBuildMonthIndex(monthKey) {
+  const idx = {};
+  calDayRecords(monthKey).forEach(r => {
+    const day = idx[r.date] || (idx[r.date] = {});
+    const c = day[r.course] || (day[r.course] = { p: 0, a: 0 });
+    if (r.status === 'Present') c.p++; else c.a++;
+  });
+  return idx;
+}
+function calDayClick(dateStr) {
+  calSelectDate(dateStr);
+  calState.popupDate = dateStr;
+  calRenderDayPopup(dateStr);
+  document.getElementById('cal-day-modal').classList.add('open');
+}
+window.calDayClick = calDayClick;
+
+function calRenderDayPopup(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const holiday = calHolidayFor(dateStr);
+  let badge = '<span class="chip chip-green">Working Day</span>';
+  if (holiday) badge = `<span class="chip chip-amber">Holiday — ${_escHtml(holiday.name)}</span>`;
+  else if (d.getDay() === 0) badge = '<span class="chip chip-red">Sunday</span>';
+  document.getElementById('cal-day-modal-title').innerHTML =
+    `${_escHtml(d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} &nbsp;${badge}`;
+
+  const recs = calDayRecords(dateStr);
+  const body = document.getElementById('cal-day-modal-body');
+  if (!recs.length) {
+    body.innerHTML = '<div class="dp-none" style="text-align:center;padding:28px 0;font-size:13.5px;">No attendance recorded for this date.</div>';
+    return;
+  }
+  const byCourse = {};
+  recs.forEach(r => { (byCourse[r.course] || (byCourse[r.course] = [])).push(r); });
+  const byRoll = (a, b) => String(a.rollNo).localeCompare(String(b.rollNo), undefined, { numeric: true });
+  const totalP = recs.filter(r => r.status === 'Present').length;
+  const totalA = recs.length - totalP;
+
+  let html = `<div class="dp-summary">
+    <div class="dp-pill"><b style="color:var(--green);">${totalP}</b><span>Present</span></div>
+    <div class="dp-pill"><b style="color:var(--red);">${totalA}</b><span>Absent</span></div>
+    <div class="dp-pill"><b>${Object.keys(byCourse).length}</b><span>Course${Object.keys(byCourse).length > 1 ? 's' : ''}</span></div>
+  </div>`;
+
+  Object.keys(byCourse).sort((a, b) => a.localeCompare(b)).forEach(course => {
+    const list = byCourse[course];
+    const present = list.filter(r => r.status === 'Present').sort(byRoll);
+    const absent = list.filter(r => r.status === 'Absent').sort(byRoll);
+    const multiBatch = new Set(list.map(r => r.batch).filter(Boolean)).size > 1;
+
+    // Topics covered = distinct topics entered for Present students
+    const topicMap = new Map();
+    present.forEach(r => {
+      if (!r.note) return;
+      if (!topicMap.has(r.note)) topicMap.set(r.note, new Set());
+      if (r.batch) topicMap.get(r.note).add(r.batch);
+    });
+    const topicsHtml = topicMap.size
+      ? [...topicMap.entries()].map(([t, b]) => `<span class="dp-topic-chip">${_escHtml(t)}${multiBatch && b.size ? ' · ' + _escHtml([...b].join(', ')) : ''}</span>`).join('')
+      : '<span class="dp-none">No topic recorded.</span>';
+
+    const stuRow = (r, isAbs) => `<div class="dp-stu"><b>${_escHtml(r.name || '—')}</b>
+      <small>Roll ${_escHtml(r.rollNo)}${multiBatch && r.batch ? ' · ' + _escHtml(r.batch) : ''}${r.note ? (isAbs ? ' · Reason: ' : ' · Topic: ') + _escHtml(r.note) : ''}</small></div>`;
+
+    html += `<div class="dp-course">
+      <div class="dp-course-head"><h4>📘 ${_escHtml(course)}</h4>
+        <div><span class="chip chip-green">Present ${present.length}</span> <span class="chip chip-red">Absent ${absent.length}</span></div></div>
+      <div class="dp-topics"><div class="dp-lbl">Topics covered</div>${topicsHtml}</div>
+      <div class="dp-cols">
+        <div class="dp-col p"><h5>✅ Present (${present.length})</h5>${present.length ? present.map(r => stuRow(r, false)).join('') : '<div class="dp-none">No students present.</div>'}</div>
+        <div class="dp-col a"><h5>🚫 Absent (${absent.length})</h5>${absent.length ? absent.map(r => stuRow(r, true)).join('') : '<div class="dp-none">No absentees.</div>'}</div>
+      </div>
+    </div>`;
+  });
+  body.innerHTML = html;
 }
 
 function calSelectDate(dateStr) {
