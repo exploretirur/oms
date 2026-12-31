@@ -13625,6 +13625,13 @@ function renderSaSummary() {
       x.fillStyle='#e8edf6';x.fillRect(L,y-12,bw,24);x.fillStyle=m.pct>=75?'#16a34a':m.pct>=50?'#3b6fd4':m.pct>=40?'#f59e0b':'#dc2626';x.fillRect(L,y-12,bw*Math.min(m.pct,100)/100,24);
       x.textAlign='left';x.fillStyle='#16213e';x.font='bold 19px '+FONT;x.fillText(m.tot+'/'+m.mx+'  ('+m.pct+'%)  '+(m.grade!=='-'?m.grade:''),L+bw+12,y)});
     x.strokeStyle='#9ca3af';x.beginPath();x.moveTo(L,24);x.lineTo(L,H-6);x.stroke();return o.c}
+  /* logo -> PNG with its real width and height (works for PNG, JPG, WEBP, SVG) */
+  function logoImg(src){return new Promise(function(res){
+    if(!src)return res(null);var i=new Image();i.crossOrigin='anonymous';
+    i.onload=function(){try{var w=i.naturalWidth||300,h=i.naturalHeight||150,k=Math.min(1,600/Math.max(w,h)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+      res({data:c.toDataURL('image/png'),w:c.width,h:c.height})}catch(e){res(null)}};
+    i.onerror=function(){res(null)};i.src=src})}
   /* ---------- PDF ---------- */
   async function build(s,o){
     await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',function(){return window.jspdf&&window.jspdf.jsPDF});
@@ -13638,12 +13645,22 @@ function renderSaSummary() {
     function img(c,wmm){var h=wmm*c.height/c.width;ensure(h+2);doc.addImage(c.toDataURL('image/png'),'PNG',M,y,wmm,h);y+=h+4}
     function tbl(head,body,opt){ensure(18);doc.autoTable(Object.assign({startY:y,head:[head.map(T)],body:body.map(function(r){return r.map(T)}),margin:{left:M,right:M},styles:{fontSize:8.8,cellPadding:1.8,textColor:[22,33,62]},headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,249,253]},theme:'grid'},opt||{}));y=doc.lastAutoTable.finalY+5}
     /* header */
-    doc.setFillColor.apply(doc,NAVY);doc.rect(0,0,PW,30,'F');
-    var lx=M;try{if(cp.logo&&/^data:image\/(png|jpe?g)/i.test(cp.logo)){doc.addImage(cp.logo,/png/i.test(cp.logo.slice(0,20))?'PNG':'JPEG',M,5,20,20);lx=M+24}}catch(e){}
-    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(T(cp.name||'Explore Learning'),lx,13);
-    doc.setFont('helvetica','normal');doc.setFontSize(8.5);var cl='';try{cl=typeof companyContactLine==='function'?companyContactLine(cp):''}catch(e){}if(cl)doc.text(T(cl).slice(0,120),lx,19);
-    doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('STUDENT PROGRESS REPORT',lx,26);
-    y=38;
+    doc.setFillColor.apply(doc,NAVY);doc.rect(0,0,PW,34,'F');
+    var lx=M,lg=await logoImg(cp.logo);
+    if(lg){var r=Math.min(40/lg.w,20/lg.h),lw=lg.w*r,lh=lg.h*r,bx=lw+4,by=lh+4;
+      doc.setFillColor(255,255,255);doc.roundedRect(M,(34-by)/2,bx,by,2,2,'F');
+      doc.addImage(lg.data,'PNG',M+2,(34-lh)/2,lw,lh);lx=M+bx+6}
+    var tw=PW-M-lx,nm=T(cp.name||'Explore Learning'),fs=17;
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(fs);
+    while(fs>11&&doc.getTextWidth(nm)>tw){fs-=0.5;doc.setFontSize(fs)}
+    var cl='';try{cl=typeof companyContactLine==='function'?companyContactLine(cp):''}catch(e){}
+    doc.setFontSize(8.5);doc.setFont('helvetica','normal');
+    var cls=cl?doc.splitTextToSize(T(cl),tw).slice(0,2):[];
+    var ty=(34-(6+cls.length*3.8+7))/2+5;
+    doc.setFont('helvetica','bold');doc.setFontSize(fs);doc.text(nm,lx,ty);
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);cls.forEach(function(t,i){doc.text(t,lx,ty+5.2+i*3.8)});
+    doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text('STUDENT PROGRESS REPORT',lx,ty+cls.length*3.8+7.4);
+    y=43;
     /* student block */
     doc.setTextColor(22,33,62);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(T(nameOf(s)),M,y);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(107,117,144);doc.text(T(p.label),M,y+6);y+=11;
     tbl(['Roll No','Course','Batch','Course type','Joined','Course ends','Status','Mobile'],[[s.rollNo,s.course||'-',(s.batch||'-'),(s.courseType||'Regular')+(ci.fast?' (half duration)':''),dmy(s.admDate),ci.end?ci.endLabel:'-',(typeof normStatus==='function'?normStatus(s.status):s.status)||'-',s.mobile||'-']],{styles:{fontSize:8,cellPadding:1.6,textColor:[22,33,62]}});
@@ -13681,7 +13698,7 @@ function renderSaSummary() {
   function modal(){
     var s=curStudent();if(!s){alert('Look up a student first.');return}
     var now=new Date(),cm=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),ff=canFee();
-    var html='<h3>Download student report (PDF)</h3><div class="sr-sub">'+esc(nameOf(s))+' · '+esc(s.rollNo)+' · '+esc(s.course||'')+'</div>'
+    var html='<h3>Student report</h3><div class="sr-sub">'+esc(nameOf(s))+' · '+esc(s.rollNo)+' · '+esc(s.course||'')+'</div>'
      +'<h4>Report period</h4>'
      +'<label class="sr-opt on" id="sr-l-total"><input type="radio" name="sr-t" value="total" checked onchange="SR.per()"><span>Total course duration<small>From the joining date to the course end date</small></span></label>'
      +'<label class="sr-opt" id="sr-l-month"><input type="radio" name="sr-t" value="month" onchange="SR.per()"><span>One month<small>Pick the month</small></span></label><div class="sr-in" id="sr-month" style="display:none"><input type="month" id="sr-m" value="'+cm+'"></div>'
@@ -13691,26 +13708,53 @@ function renderSaSummary() {
      +'<label class="sr-opt on"><input type="checkbox" id="sr-att" checked><span>Attendance<small>Pie chart with percentage and counts, month-wise bars</small></span></label>'
      +'<label class="sr-opt on"><input type="checkbox" id="sr-top" checked><span>Topics covered<small>Days taken for each topic</small></span></label>'
      +'<label class="sr-opt on"><input type="checkbox" id="sr-mk" checked><span>Marks<small>Bar graph and marks table</small></span></label>'
-     +'<div id="sr-msg"></div><div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="sr-btn g" id="sr-go" onclick="SR.go()">⬇ Download PDF</button><button class="sr-btn o" onclick="SR.close()">Cancel</button></div>';
+     +'<div id="sr-msg"></div><div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="sr-btn" id="sr-view" onclick="SR.go(true)">👁 View report</button><button class="sr-btn g" id="sr-go" onclick="SR.go()">⬇ Download PDF</button><button class="sr-btn o" onclick="SR.close()">Cancel</button></div>';
     var ov=$('sr-ov');if(!ov){ov=document.createElement('div');ov.id='sr-ov';ov.className='sr-ov';ov.onclick=function(e){if(e.target===ov)ov.classList.remove('show')};document.body.appendChild(ov)}
     ov.innerHTML='<div class="sr-md">'+html+'</div>';ov.classList.add('show')}
+  /* ---------- on-screen preview ---------- */
+  var last=null,viewNo=0;
+  function closeView(){viewNo++;var v=$('sr-pv');if(v)v.remove()}
+  async function showView(r){
+    closeView();var mine=viewNo;
+    var v=document.createElement('div');v.id='sr-pv';
+    v.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(8,15,35,.7);display:flex;align-items:center;justify-content:center;padding:12px';
+    v.innerHTML='<div role="dialog" aria-modal="true" aria-label="Student report preview" style="background:#fff;border-radius:14px;width:100%;max-width:900px;height:100%;display:flex;flex-direction:column;overflow:hidden">'
+      +'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #e5e7eb">'
+      +'<strong style="color:#0f2557">Student report preview</strong><div style="display:flex;gap:8px">'
+      +'<button class="sr-btn g" onclick="SR.download()">⬇ Download PDF</button><button class="sr-btn o" onclick="SR.closeView()">✕ Close</button></div></div>'
+      +'<div id="sr-pages" style="flex:1;overflow:auto;background:#e8edf6;padding:14px;text-align:center;color:#475569">Loading preview…</div></div>';
+    v.onclick=function(e){if(e.target===v)closeView()};document.body.appendChild(v);
+    var box=v.querySelector('#sr-pages');
+    try{
+      var base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+      await lib(base+'pdf.min.js',function(){return window.pdfjsLib});
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';
+      var pdf=await window.pdfjsLib.getDocument({data:r.doc.output('arraybuffer'),isEvalSupported:false}).promise;
+      box.textContent='';
+      for(var n=1;n<=pdf.numPages&&mine===viewNo;n++){
+        var pg=await pdf.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');
+        c.width=vp.width;c.height=vp.height;c.style.cssText='display:block;width:100%;max-width:800px;height:auto;margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)';
+        box.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+    }catch(e){console.warn(e);if(mine===viewNo)box.textContent='The preview could not load. Check your internet connection, or use Download PDF above.'}
+  }
   window.SR={
-    open:modal,close:function(){var o=$('sr-ov');if(o)o.classList.remove('show')},
+    open:modal,close:function(){closeView();var o=$('sr-ov');if(o)o.classList.remove('show')},closeView:function(){closeView()},
+    download:function(){if(last)last.doc.save(last.name)},
     per:function(){var t=document.querySelector('input[name=sr-t]:checked').value;['total','month','custom'].forEach(function(k){var l=$('sr-l-'+k);if(l)l.classList.toggle('on',k===t)});$('sr-month').style.display=t==='month'?'flex':'none';$('sr-custom').style.display=t==='custom'?'flex':'none'},
-    go:async function(){
+    go:async function(view){
       var s=curStudent(),m=$('sr-msg'),t=document.querySelector('input[name=sr-t]:checked').value;if(!s)return;
       var o={type:t,month:$('sr-m').value,from:$('sr-f').value,to:$('sr-to').value,fee:!!($('sr-fee')&&$('sr-fee').checked),att:$('sr-att').checked,topics:$('sr-top').checked,marks:$('sr-mk').checked};
       var err='';if(t==='month'&&!o.month)err='Pick a month.';if(t==='custom'&&(!o.from||!o.to))err='Choose both dates.';if(t==='custom'&&o.from>o.to)err='The from date must be before the to date.';
       if(!err&&!o.fee&&!o.att&&!o.topics&&!o.marks)err='Tick at least one section to include.';
       if(err){m.innerHTML='<div class="sr-msg">'+esc(err)+'</div>';return}
-      var b=$('sr-go');b.disabled=true;b.textContent='Preparing PDF…';m.innerHTML='';
-      try{var r=await build(s,o);SR.lastDoc=r.doc;r.doc.save(r.name);SR.close()}
+      var b=$(view?'sr-view':'sr-go'),txt=b.textContent,btns=[$('sr-view'),$('sr-go')];btns.forEach(function(x){x.disabled=true});b.textContent='Preparing…';m.innerHTML='';
+      try{var r=await build(s,o);last=r;SR.lastDoc=r.doc;if(view)await showView(r);else{r.doc.save(r.name);SR.close()}}
       catch(e){console.warn(e);m.innerHTML='<div class="sr-msg">Could not create the PDF. Check your internet connection (the PDF tool loads online the first time) and try again.</div>'}
-      b.disabled=false;b.textContent='⬇ Download PDF'}};
+      btns.forEach(function(x){x.disabled=false});b.textContent=txt}};
   /* button on the Student Dashboard */
-  function addBtn(){var c=$('sd-content');if(!c||$('sr-open-bar'))return;var d=document.createElement('div');d.className='sr-bar';d.id='sr-open-bar';d.innerHTML='<button class="sr-btn" onclick="SR.open()">📄 Download PDF Report</button><span class="sr-sub">Fee, attendance, topics and marks — for a month, the whole course or custom dates</span>';c.insertBefore(d,c.firstChild)}
+  function addBtn(){var c=$('sd-content');if(!c||$('sr-open-bar'))return;var d=document.createElement('div');d.className='sr-bar';d.id='sr-open-bar';d.innerHTML='<button class="sr-btn" onclick="SR.open()">📄 Student Report</button><span class="sr-sub">Fee, attendance, topics and marks — for a month, the whole course or custom dates</span>';c.insertBefore(d,c.firstChild)}
   var o=window.loadStudentDashboard;if(typeof o==='function')window.loadStudentDashboard=function(){var r=o.apply(this,arguments);try{addBtn()}catch(e){}return r};
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')SR.close()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('sr-pv'))closeView();else SR.close()}});
 })();
 </script>
 
