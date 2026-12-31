@@ -298,42 +298,6 @@ textarea { min-height: 80px; resize: vertical; }
   .cal-day-tag { display: none; }
   .cal-day-label { display: none; }
 }
-/* ===== CALENDAR: course-wise present/absent counts + day popup ===== */
-.cal-day.cal-has-data { aspect-ratio: auto; min-height: 96px; justify-content: flex-start; gap: 4px; }
-.cal-counts { display:flex; flex-direction:column; gap:2px; margin-top:2px; min-width:0; }
-.cal-count-row { display:flex; align-items:center; gap:4px; font-size:10px; line-height:1.25; min-width:0; }
-.cal-count-course { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--navy); font-weight:600; }
-.cal-count-p, .cal-count-a { flex:none; font-weight:700; padding:0 5px; border-radius:8px; }
-.cal-count-p { background:#dcfce7; color:#15803d; }
-.cal-count-a { background:#fee2e2; color:#b91c1c; }
-.cal-count-more { font-size:9.5px; color:var(--muted); font-weight:600; }
-.cal-day-legend-note { font-size:12px; color:var(--muted); margin:-6px 0 12px; }
-.cal-count-total { display:none; }
-@media (max-width: 700px) {
-  .cal-day.cal-has-data { min-height: 58px; }
-  .cal-count-row, .cal-count-more { display:none; }
-  .cal-count-total { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10px; }
-}
-.dp-summary { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-.dp-pill { flex:1; min-width:110px; text-align:center; padding:10px 8px; border-radius:10px; background:#f8fafd; }
-.dp-pill b { display:block; font-size:20px; }
-.dp-pill span { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
-.dp-course { border:1.5px solid var(--border); border-radius:12px; margin-bottom:14px; overflow:hidden; }
-.dp-course-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:10px 14px; background:#f8fafd; border-bottom:1px solid var(--border); }
-.dp-course-head h4 { margin:0; font-size:14.5px; color:var(--navy); }
-.dp-topics { padding:10px 14px; border-bottom:1px solid #f1f5f9; font-size:13px; }
-.dp-topics .dp-lbl { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin-bottom:5px; }
-.dp-topic-chip { display:inline-block; margin:2px 6px 2px 0; padding:3px 10px; border-radius:20px; background:#ccfbf1; color:#0f766e; font-size:12px; font-weight:600; }
-.dp-cols { display:grid; grid-template-columns:1fr 1fr; }
-.dp-col { padding:10px 14px; min-width:0; }
-.dp-col + .dp-col { border-left:1px solid #f1f5f9; }
-.dp-col h5 { margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
-.dp-col.p h5 { color:#15803d; } .dp-col.a h5 { color:#b91c1c; }
-.dp-stu { padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:13px; }
-.dp-stu:last-child { border-bottom:0; }
-.dp-stu small { display:block; color:var(--muted); font-size:11.5px; margin-top:1px; }
-.dp-none { color:var(--muted); font-size:12.5px; padding:6px 0; }
-@media (max-width: 700px) { .dp-cols { grid-template-columns:1fr; } .dp-col + .dp-col { border-left:0; border-top:1px solid #f1f5f9; } }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th { background: #f8fafd; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); padding: 10px 14px; text-align: left; border-bottom: 1.5px solid var(--border); }
 td { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
@@ -1445,10 +1409,7 @@ tr:hover td { background: #f8fafd; }
           <span class="cal-legend-item"><span class="cal-dot cal-dot-green"></span> Working Day</span>
           <span class="cal-legend-item"><span class="cal-dot cal-dot-red"></span> Sunday</span>
           <span class="cal-legend-item"><span class="cal-dot cal-dot-orange"></span> Holiday</span>
-          <span class="cal-legend-item"><span class="cal-count-p" style="font-size:10px;">P</span> Present students</span>
-          <span class="cal-legend-item"><span class="cal-count-a" style="font-size:10px;">A</span> Absent students</span>
         </div>
-        <div class="cal-day-legend-note" id="cal-scope-note">Each date shows course-wise Present (P) and Absent (A) counts. Click a date to see student names and topics covered.</div>
         <div class="cal-weekdays">
           <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
         </div>
@@ -1529,17 +1490,6 @@ tr:hover td { background: #f8fafd; }
         <div class="table-wrap">
           <table><thead><tr><th>Date</th><th>Roll No</th><th>Name</th></tr></thead><tbody id="cal-present-list-body"></tbody></table>
         </div>
-      </div>
-    </div>
-
-    <!-- Calendar day popup: course-wise present/absent students + topics covered -->
-    <div class="modal-backdrop" id="cal-day-modal">
-      <div class="modal" style="max-width:780px;width:94%;max-height:88vh;overflow-y:auto;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;">
-          <h3 id="cal-day-modal-title" style="margin:0;">Day Details</h3>
-          <button class="btn btn-outline" onclick="closeModal('cal-day-modal')" style="padding:4px 12px;font-size:16px;">✕</button>
-        </div>
-        <div id="cal-day-modal-body"></div>
       </div>
     </div>
 
@@ -3522,7 +3472,6 @@ function startListeners() {
   if (!isStudentRole) {
     listenCol('absences', data => {
       window.absences = data;
-      if (document.getElementById('page-calendar') && document.getElementById('page-calendar').classList.contains('active')) renderCalendar();
       if (document.getElementById('page-absent-list').classList.contains('active')) renderAbsentHistory();
       if (document.getElementById('page-attendance').classList.contains('active')) loadAttStudents();
     });
@@ -3530,7 +3479,6 @@ function startListeners() {
   // Students only ever get THEIR OWN attendance rows.
   listenCol('attendance', data => {
     window.attendance = data;
-    if (!isStudentRole && document.getElementById('page-calendar') && document.getElementById('page-calendar').classList.contains('active')) renderCalendar();
     if (document.getElementById('page-attendance-report').classList.contains('active')) generateAttReport();
     refreshDashboard();
     if (!isStudentRole) {
@@ -7886,7 +7834,7 @@ function refreshDashboard() {
     document.getElementById('course-chart-r').innerHTML=Object.keys(courses).length?Object.entries(courses).map(([co,n])=>`
       <div class="dash-chart-bar">
         <div class="dash-bar-label">${co.length>18?co.slice(0,17)+'…':co}</div>
-        <div class="dash-bar-fill" style="width:${Math.round(n/maxC*70)}%;">${n}</div>
+        <div class="dash-bar-fill" style="width:${Math.round(n/maxC*160)}px;">${n}</div>
       </div>`).join(''):'<p style="color:var(--muted);font-size:13px;">No data</p>';
     // Batch chart
     const batches={};
@@ -7895,7 +7843,7 @@ function refreshDashboard() {
     document.getElementById('batch-chart-r').innerHTML=Object.keys(batches).length?Object.entries(batches).map(([bt,n])=>`
       <div class="dash-chart-bar">
         <div class="dash-bar-label">${bt}</div>
-        <div class="dash-bar-fill" style="width:${Math.round(n/maxB*70)}%;background:var(--amber);">${n}</div>
+        <div class="dash-bar-fill" style="width:${Math.round(n/maxB*160)}px;background:var(--amber);">${n}</div>
       </div>`).join(''):'<p style="color:var(--muted);font-size:13px;">No data</p>';
   }
 
@@ -7907,7 +7855,7 @@ function refreshDashboard() {
     <div style="margin-bottom:10px;">
       <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">${c}</div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <div class="mini-bar" style="width:${Math.round(n/max*70)}%;">${n}</div>
+        <div class="mini-bar" style="width:${Math.round(n/max*200)}px;">${n}</div>
         <span style="font-size:12px;color:var(--muted);">${n} student${n>1?'s':''}</span>
       </div>
     </div>`).join('') : '<p style="color:var(--muted);font-size:13px;">No enrollment data yet</p>';
@@ -9715,7 +9663,6 @@ function populateCourseBatchSelects() {
     sel.innerHTML = placeholder + masterData.batches.map(b=>`<option value="${b.name} (${b.time})">${b.name} (${b.time})</option>`).join('');
     if (prev && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
   });
-  if (typeof calApplyTeacherCourseFilter === 'function') calApplyTeacherCourseFilter();
 }
 
 // ============================================================
@@ -9756,8 +9703,6 @@ function renderCalendar() {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const todayStrVal = todayStr();
 
-  calApplyTeacherCourseFilter();
-  const dayIndex = calBuildMonthIndex(calMonthKey(year, month));
   let html = '';
   for (let i = 0; i < firstDay; i++) html += `<div class="cal-day cal-empty"></div>`;
   for (let d = 1; d <= daysInMonth; d++) {
@@ -9769,155 +9714,16 @@ function renderCalendar() {
     else if (dow === 0) { cls = 'day-sunday'; tag = 'Sunday'; }
     const isToday = dateStr === todayStrVal;
     const isSelected = dateStr === calState.selectedDate;
-    const courseRows = dayIndex[dateStr] ? Object.keys(dayIndex[dateStr]).sort((a, b) => a.localeCompare(b)) : [];
-    let countsHtml = '';
-    if (courseRows.length) {
-      const MAXROWS = 3;
-      let totP = 0, totA = 0;
-      courseRows.forEach(c => { totP += dayIndex[dateStr][c].p; totA += dayIndex[dateStr][c].a; });
-      countsHtml = '<div class="cal-counts">' + `<div class="cal-count-total"><span class="cal-count-p">P ${totP}</span><span class="cal-count-a">A ${totA}</span></div>` + courseRows.slice(0, MAXROWS).map(c => {
-        const v = dayIndex[dateStr][c];
-        return `<div class="cal-count-row" title="${_escHtml(c)} — Present: ${v.p}, Absent: ${v.a}"><span class="cal-count-course">${_escHtml(c)}</span><span class="cal-count-p">P ${v.p}</span><span class="cal-count-a">A ${v.a}</span></div>`;
-      }).join('') + (courseRows.length > MAXROWS ? `<div class="cal-count-more">+${courseRows.length - MAXROWS} more course${courseRows.length - MAXROWS > 1 ? 's' : ''}</div>` : '') + '</div>';
-    }
     html += `
-      <div class="cal-day ${cls} ${isToday ? 'cal-today' : ''} ${isSelected ? 'cal-selected' : ''} ${countsHtml ? 'cal-has-data' : ''}" onclick="calDayClick('${dateStr}')">
+      <div class="cal-day ${cls} ${isToday ? 'cal-today' : ''} ${isSelected ? 'cal-selected' : ''}" onclick="calSelectDate('${dateStr}')">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <span class="cal-day-num">${d}</span>
           <span class="cal-day-tag">${tag}</span>
         </div>
-        ${holiday ? `<div class="cal-day-label">${_escHtml(holiday.name)}</div>` : ''}
-        ${countsHtml}
+        ${holiday ? `<div class="cal-day-label">${holiday.name}</div>` : ''}
       </div>`;
   }
   document.getElementById('cal-grid').innerHTML = html;
-  const dm = document.getElementById('cal-day-modal');
-  if (dm && dm.classList.contains('open') && calState.popupDate) calRenderDayPopup(calState.popupDate);
-}
-
-// ---- Course-wise Present / Absent per date ----
-// Present/Absent come from attendance entries. Students the Office marked in the
-// Absent List (window.absences) also count as Absent unless that student already
-// has an attendance entry for the same date + course.
-// Teachers only see the courses assigned to their account (Users page → Courses).
-// Other roles (admin, manager, office, ...) see every course.
-function calAllowedCourses() {
-  if (!currentUser || currentUser.role !== 'teacher') return null;          // null = no restriction
-  return (currentUser.courses || []).map(c => String(c).trim().toLowerCase());
-}
-function calCourseAllowed(course) {
-  const allowed = calAllowedCourses();
-  return allowed === null || allowed.includes(String(course || '').trim().toLowerCase());
-}
-function calApplyTeacherCourseFilter() {
-  const allowed = calAllowedCourses();
-  const note = document.getElementById('cal-scope-note');
-  if (note) note.textContent = allowed === null
-    ? 'Each date shows course-wise Present (P) and Absent (A) counts. Click a date to see student names and topics covered.'
-    : (allowed.length
-        ? 'Showing only your courses: ' + currentUser.courses.join(', ') + '. Click a date to see student names and topics covered.'
-        : 'No courses are assigned to your account yet. Please ask the Admin to assign your courses.');
-  const sel = document.getElementById('cal-course');
-  if (sel && allowed !== null) [...sel.options].forEach(o => { if (o.value && !calCourseAllowed(o.value)) o.remove(); });
-}
-function calDayRecords(prefix) {
-  const recs = [];
-  const have = new Set();
-  (window.attendance || []).forEach(a => {
-    const date = String(a.date || '');
-    if (!date.startsWith(prefix)) return;
-    if (a.status !== 'Present' && a.status !== 'Absent') return;
-    if (!calCourseAllowed(a.course)) return;
-    have.add(`${a.rollNo}|${date}|${a.course || ''}`);
-    recs.push({ date, rollNo: a.rollNo, name: a.studentName || '', course: a.course || 'Unknown course', batch: a.batch || '', status: a.status, note: (a.topic || '').trim() });
-  });
-  const seen = new Set();
-  (window.absences || []).forEach(a => {
-    const date = String(a.date || '');
-    if (!date.startsWith(prefix)) return;
-    const k = `${a.rollNo}|${date}|${a.course || ''}`;
-    if (!calCourseAllowed(a.course)) return;
-    if (have.has(k) || seen.has(k)) return;
-    seen.add(k);
-    recs.push({ date, rollNo: a.rollNo, name: a.studentName || '', course: a.course || 'Unknown course', batch: a.batch || '', status: 'Absent', note: (a.reason || '').trim() });
-  });
-  return recs;
-}
-function calBuildMonthIndex(monthKey) {
-  const idx = {};
-  calDayRecords(monthKey).forEach(r => {
-    const day = idx[r.date] || (idx[r.date] = {});
-    const c = day[r.course] || (day[r.course] = { p: 0, a: 0 });
-    if (r.status === 'Present') c.p++; else c.a++;
-  });
-  return idx;
-}
-function calDayClick(dateStr) {
-  calSelectDate(dateStr);
-  calState.popupDate = dateStr;
-  calRenderDayPopup(dateStr);
-  document.getElementById('cal-day-modal').classList.add('open');
-}
-window.calDayClick = calDayClick;
-
-function calRenderDayPopup(dateStr) {
-  const d = new Date(dateStr + 'T00:00:00');
-  const holiday = calHolidayFor(dateStr);
-  let badge = '<span class="chip chip-green">Working Day</span>';
-  if (holiday) badge = `<span class="chip chip-amber">Holiday — ${_escHtml(holiday.name)}</span>`;
-  else if (d.getDay() === 0) badge = '<span class="chip chip-red">Sunday</span>';
-  document.getElementById('cal-day-modal-title').innerHTML =
-    `${_escHtml(d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} &nbsp;${badge}`;
-
-  const recs = calDayRecords(dateStr);
-  const body = document.getElementById('cal-day-modal-body');
-  if (!recs.length) {
-    body.innerHTML = '<div class="dp-none" style="text-align:center;padding:28px 0;font-size:13.5px;">No attendance recorded for this date.</div>';
-    return;
-  }
-  const byCourse = {};
-  recs.forEach(r => { (byCourse[r.course] || (byCourse[r.course] = [])).push(r); });
-  const byRoll = (a, b) => String(a.rollNo).localeCompare(String(b.rollNo), undefined, { numeric: true });
-  const totalP = recs.filter(r => r.status === 'Present').length;
-  const totalA = recs.length - totalP;
-
-  let html = `<div class="dp-summary">
-    <div class="dp-pill"><b style="color:var(--green);">${totalP}</b><span>Present</span></div>
-    <div class="dp-pill"><b style="color:var(--red);">${totalA}</b><span>Absent</span></div>
-    <div class="dp-pill"><b>${Object.keys(byCourse).length}</b><span>Course${Object.keys(byCourse).length > 1 ? 's' : ''}</span></div>
-  </div>`;
-
-  Object.keys(byCourse).sort((a, b) => a.localeCompare(b)).forEach(course => {
-    const list = byCourse[course];
-    const present = list.filter(r => r.status === 'Present').sort(byRoll);
-    const absent = list.filter(r => r.status === 'Absent').sort(byRoll);
-    const multiBatch = new Set(list.map(r => r.batch).filter(Boolean)).size > 1;
-
-    // Topics covered = distinct topics entered for Present students
-    const topicMap = new Map();
-    present.forEach(r => {
-      if (!r.note) return;
-      if (!topicMap.has(r.note)) topicMap.set(r.note, new Set());
-      if (r.batch) topicMap.get(r.note).add(r.batch);
-    });
-    const topicsHtml = topicMap.size
-      ? [...topicMap.entries()].map(([t, b]) => `<span class="dp-topic-chip">${_escHtml(t)}${multiBatch && b.size ? ' · ' + _escHtml([...b].join(', ')) : ''}</span>`).join('')
-      : '<span class="dp-none">No topic recorded.</span>';
-
-    const stuRow = (r, isAbs) => `<div class="dp-stu"><b>${_escHtml(r.name || '—')}</b>
-      <small>Roll ${_escHtml(r.rollNo)}${multiBatch && r.batch ? ' · ' + _escHtml(r.batch) : ''}${r.note ? (isAbs ? ' · Reason: ' : ' · Topic: ') + _escHtml(r.note) : ''}</small></div>`;
-
-    html += `<div class="dp-course">
-      <div class="dp-course-head"><h4>📘 ${_escHtml(course)}</h4>
-        <div><span class="chip chip-green">Present ${present.length}</span> <span class="chip chip-red">Absent ${absent.length}</span></div></div>
-      <div class="dp-topics"><div class="dp-lbl">Topics covered</div>${topicsHtml}</div>
-      <div class="dp-cols">
-        <div class="dp-col p"><h5>✅ Present (${present.length})</h5>${present.length ? present.map(r => stuRow(r, false)).join('') : '<div class="dp-none">No students present.</div>'}</div>
-        <div class="dp-col a"><h5>🚫 Absent (${absent.length})</h5>${absent.length ? absent.map(r => stuRow(r, true)).join('') : '<div class="dp-none">No absentees.</div>'}</div>
-      </div>
-    </div>`;
-  });
-  body.innerHTML = html;
 }
 
 function calSelectDate(dateStr) {
@@ -12792,7 +12598,7 @@ function renderSaSummary() {
       if(/^nav-(dashboard|my-dashboard)$/.test(c.id))return;
       cur.items.push({id:c.id,em:em,lb:lb})});
     groups=groups.filter(function(g){return g.items.length});
-    var h='<div class="ht-wrap">'+groups.map(function(g,i){return '<div class="ht-cat" style="--c:'+COL[i%COL.length]+'"><h3>'+g.t.replace(/[<>&]/g,'')+'</h3><div class="ht-grid">'+g.items.map(function(x){return '<button class="ht-tile" onclick="document.getElementById(\''+x.id+'\').click()"><span class="ht-ic">'+x.em+'</span>'+x.lb.replace(/[<>&]/g,'')+'</button>'}).join('')+'</div></div>'}).join('')+'</div>';
+    var h='<div class="ht-wrap">'+groups.map(function(g,i){return '<div class="ht-cat'+(g.items.length>6?' wide':'')+'" style="--c:'+COL[i%COL.length]+'"><h3>'+g.t.replace(/[<>&]/g,'')+'</h3><div class="ht-grid">'+g.items.map(function(x){return '<button class="ht-tile" onclick="document.getElementById(\''+x.id+'\').click()"><span class="ht-ic">'+x.em+'</span>'+x.lb.replace(/[<>&]/g,'')+'</button>'}).join('')+'</div></div>'}).join('')+'</div>';
     var pg=document.getElementById(stu?'page-my-dashboard':'page-dashboard');if(!pg)return;
     var box=document.getElementById('home-tools');
     if(!box){box=document.createElement('div');box.id='home-tools'}
@@ -12816,6 +12622,7 @@ function renderSaSummary() {
       var vis=(rr&&rr.style.display!=='none')?rr:ar;if(vis&&box.parentNode!==vis)vis.insertBefore(box,vis.querySelector('#today-due-card,#today-due-card-r'));
     }
   }
+  window.__buildHomeTools=build;
   var _a=window.applyRoleUI;window.applyRoleUI=function(){var r=_a.apply(this,arguments);try{build()}catch(e){console.warn('home tools',e)}return r};
 })();
 </script>
@@ -12851,7 +12658,7 @@ function renderSaSummary() {
     tr.insertBefore(h,tr.firstChild)}
   function batchHtml(){var b={},st=window.students||[];st.forEach(function(s){if(s.batch){var k=s.batch.split('(')[0].trim();b[k]=(b[k]||0)+1}});
     var mx=Math.max.apply(null,Object.keys(b).map(function(k){return b[k]}).concat([1]));
-    return Object.keys(b).length?Object.keys(b).map(function(k){return '<div class="dash-chart-bar"><div class="dash-bar-label">'+k.replace(/[<>&]/g,'')+'</div><div class="dash-bar-fill" style="width:'+Math.round(b[k]/mx*70)+'%;background:var(--amber);">'+b[k]+'</div></div>'}).join(''):'<p style="color:var(--muted);font-size:13px;">No data</p>'}
+    return Object.keys(b).length?Object.keys(b).map(function(k){return '<div class="dash-chart-bar"><div class="dash-bar-label">'+k.replace(/[<>&]/g,'')+'</div><div class="dash-bar-fill" style="width:'+Math.round(b[k]/mx*160)+'px;background:var(--amber);">'+b[k]+'</div></div>'}).join(''):'<p style="color:var(--muted);font-size:13px;">No data</p>'}
   function adminCharts(){
     var rec=document.getElementById('recent-admissions');if(!rec)return;var rc=rec.closest('.card');
     if(rc)rc.style.display='none';
@@ -13603,40 +13410,309 @@ function renderSaSummary() {
 })();
 </script>
 
+<style>
+/* ===== DESKTOP: use the full screen width, bigger and clearer tool icons ===== */
+@media screen and (min-width:769px){
+  .content{max-width:none!important;width:100%;padding:22px clamp(20px,2.2vw,44px)!important}
+  .br-wrap,.bf-wrap{max-width:none}
+  .ht-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin:6px 0 20px}
+  .ht-cat{margin:0!important;padding:18px 20px 14px!important;border-radius:18px!important}
+  .ht-cat.wide{grid-column:1/-1}
+  .ht-cat h3{font-size:14px!important;margin-bottom:14px!important}
+  .ht-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:14px!important}
+  .ht-tile{font-size:14px!important;font-weight:700!important;padding:18px 8px 14px!important;gap:12px!important;border-radius:16px!important;background:#f4f7fc!important;line-height:1.3}
+  .ht-tile:hover{background:#fff!important;transform:translateY(-3px)!important;box-shadow:0 8px 22px rgba(15,37,87,.16)!important}
+  .ht-ic{width:68px!important;height:68px!important;font-size:34px!important;border-radius:20px!important;background:#fff!important;border:1.5px solid color-mix(in srgb,var(--c,#0f2557) 30%,#fff)!important;box-shadow:0 3px 10px rgba(15,37,87,.10)}
+}
+@media screen and (min-width:769px) and (max-width:1250px){.ht-wrap{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){var _a=window.applyRoleUI;window.applyRoleUI=function(){var r=_a.apply(this,arguments);try{if(window.__buildHomeTools){window.__buildHomeTools();
+  /* keep the order: statistics, charts, upcoming fee dues, then the tool buttons */
+  var box=document.getElementById('home-tools'),row=box&&box.parentNode,due=row&&row.querySelector('#today-due-card,#today-due-card-r');
+  if(due&&row.id&&/stats-row/.test(row.id))row.insertBefore(due,box)}}catch(e){console.warn(e)}return r}})();
+</script>
+<style>
+.cs-stats{margin-top:5px;font-size:11.5px;line-height:1.3}
+.cs-tot{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:3px}
+.cs-p,.cs-a{display:inline-block;font-weight:700;border-radius:8px;padding:1px 7px;font-size:11.5px;white-space:nowrap}
+.cs-p{background:#dcfce7;color:#047857}.cs-a{background:#fee2e2;color:#b91c1c}
+.cs-row{display:flex;gap:4px;align-items:center;margin-top:2px}
+.cs-row .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:600;font-size:11px}
+.cs-more{font-size:10.5px;color:var(--muted);margin-top:2px}
+.cal-day{cursor:pointer}
+@media screen and (min-width:769px){.cal-day{aspect-ratio:auto!important;overflow:visible!important;justify-content:flex-start!important;min-height:122px}}
+@media screen and (max-width:768px){#cal-grid .cal-day{aspect-ratio:auto!important;min-height:66px;padding:5px!important;justify-content:flex-start!important}.cs-row,.cs-more{display:none}.cs-tot{flex-direction:column;gap:2px}.cs-p,.cs-a{font-size:10px;padding:0 5px}.cs-stats{margin-top:3px}}
+/* popup */
+.cp-ov{position:fixed;inset:0;z-index:420;background:rgba(5,10,30,.55);display:none;align-items:center;justify-content:center;padding:14px}
+.cp-ov.show{display:flex}
+.cp-md{background:#fff;border-radius:18px;width:100%;max-width:980px;max-height:92vh;overflow:auto;padding:18px 20px}
+.cp-h{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.cp-h h3{margin:0;font-size:18px;color:var(--navy)}.cp-sub{font-size:12.5px;color:var(--muted)}
+.cp-x{margin-left:auto;border:0;background:#eef2fb;color:var(--navy);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}
+.cp-sum{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.cp-sum span{font-weight:700;font-size:13px;padding:5px 12px;border-radius:20px}
+.cp-course{border:1.5px solid var(--border);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.cp-ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f4f7fc;padding:10px 14px}
+.cp-ch b{font-size:15px;color:var(--navy);flex:1;min-width:140px}
+.cp-top{padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px}
+.cp-top .t{display:inline-block;background:#fff7e6;border:1px solid #fcd9a0;color:#92400e;border-radius:20px;padding:2px 10px;margin:2px 4px 2px 0;font-weight:600;font-size:12.5px}
+.cp-sec{padding:8px 14px 12px}.cp-sec h4{margin:4px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.cp-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.cp-tbl th{text-align:left;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;padding:5px 8px;border-bottom:1.5px solid var(--border)}
+.cp-tbl td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+.cp-hol{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:13px;color:#9a3412}
+.cp-btn{border:1.5px solid var(--border);background:#fff;color:var(--navy);border-radius:10px;padding:6px 12px;font:700 12.5px 'DM Sans',sans-serif;cursor:pointer}
+@media screen and (max-width:768px){
+  .cp-md{padding:14px;max-height:94vh}
+  .cp-tbl thead{display:none}.cp-tbl,.cp-tbl tbody,.cp-tbl tr,.cp-tbl td{display:block;width:100%}
+  .cp-tbl tr{border-bottom:1px solid var(--border);padding:6px 0}.cp-tbl td{border:0;padding:2px 8px}
+  .cp-tbl td:first-child{font-weight:700}
+  .cp-tbl td[data-l]::before{content:attr(data-l) ': ';color:var(--muted);font-weight:600;font-size:12px}
+  .cp-tbl td:first-child::before{content:''}
+}
+@media print{.cp-ov{display:none!important}}
+</style>
+<script>
+/* Class Management > Calendar: present / absent counts course-wise on every date; click a date for names and topics */
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var fd=function(d){return typeof formatDateDMY==='function'?formatDateDMY(d):d};
+  function key(t){return typeof window.__topicKey==='function'?window.__topicKey(t):String(t).toLowerCase().replace(/\s+/g,' ').trim()}
+  function nameOf(roll,fallback){var s=(window.students||[]).find(function(x){return x.rollNo===roll});return s?((s.fname||'')+' '+(s.lname||'')).trim():(fallback||roll)}
+  /* date -> course -> {p:[...], a:[...]} ; Absent List entries count as absent when that student has no attendance record that day */
+  function build(prefix){
+    var map={},have={},st=function(a){return String(a.status||'').toLowerCase()};
+    (window.attendance||[]).forEach(function(a){if(a.date)have[a.rollNo+'|'+a.date]=1});
+    function slot(d,c){var m=map[d]||(map[d]={});return m[c||'—']||(m[c||'—']={p:[],a:[]})}
+    (window.attendance||[]).forEach(function(a){
+      if(!a.date||(prefix&&a.date.indexOf(prefix)!==0))return;
+      if(st(a)==='present')slot(a.date,a.course).p.push(a);else if(st(a)==='absent')slot(a.date,a.course).a.push(a)});
+    var seen={};
+    (window.absences||[]).forEach(function(b){
+      if(!b.date||(prefix&&b.date.indexOf(prefix)!==0))return;var k=b.rollNo+'|'+b.date;if(have[k]||seen[k])return;seen[k]=1;
+      slot(b.date,b.course).a.push({rollNo:b.rollNo,studentName:b.studentName,course:b.course,batch:b.batch,topic:b.reason||'',_abs:true})});
+    return map}
+  var cur={};
+  function decorate(){
+    var grid=$('cal-grid');if(!grid)return;
+    var y=calState.year,m=calState.month,pre=y+'-'+String(m+1).padStart(2,'0')+'-';cur=build(pre);
+    [].forEach.call(grid.querySelectorAll('.cal-day:not(.cal-empty)'),function(c){
+      var mt=(c.getAttribute('onclick')||'').match(/'(\d{4}-\d{2}-\d{2})'/);if(!mt)return;var d=cur[mt[1]];if(!d)return;
+      var cs=Object.keys(d).sort(),P=0,A=0;cs.forEach(function(k){P+=d[k].p.length;A+=d[k].a.length});
+      var h='<div class="cs-stats"><div class="cs-tot"><span class="cs-p" title="Present">✔ '+P+'</span><span class="cs-a" title="Absent">✖ '+A+'</span></div>';
+      cs.slice(0,8).forEach(function(k){h+='<div class="cs-row" title="'+esc(k)+'"><span class="cn">'+esc(k)+'</span><span class="cs-p">'+d[k].p.length+'</span><span class="cs-a">'+d[k].a.length+'</span></div>'});
+      if(cs.length>8)h+='<div class="cs-more">+'+(cs.length-8)+' more courses</div>';
+      c.insertAdjacentHTML('beforeend',h+'</div>')});
+    var lg=document.querySelector('#page-calendar .cal-legend');
+    if(lg&&!lg.querySelector('.cs-leg'))lg.insertAdjacentHTML('beforeend','<span class="cal-legend-item cs-leg"><span class="cs-p">12</span> Present</span><span class="cal-legend-item cs-leg"><span class="cs-a">3</span> Absent <span style="margin-left:4px">(course-wise · tap a date for names and topics)</span></span>')}
+  function popup(ds){
+    var pre=ds.slice(0,7)+'-',d=(build(pre)[ds])||{},cs=Object.keys(d).sort(),P=0,A=0;
+    cs.forEach(function(k){P+=d[k].p.length;A+=d[k].a.length});
+    var dt=new Date(ds+'T00:00:00'),hol=typeof calHolidayFor==='function'?calHolidayFor(ds):null,sun=dt.getDay()===0;
+    var canH=(typeof isAdminLevel==='function'&&isAdminLevel())||(currentUser&&currentUser.role==='office');
+    var h='<div class="cp-h"><div><h3>'+dt.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</h3><div class="cp-sub">'+(hol?'Holiday':sun?'Sunday':'Working day')+' · '+cs.length+' course'+(cs.length===1?'':'s')+' with attendance</div></div><button class="cp-x" onclick="CAL_POP.close()" aria-label="Close">✕</button></div>';
+    if(hol)h+='<div class="cp-hol">🎉 Holiday: <b>'+esc(hol.name)+'</b>'+(canH?'<button class="cp-btn" onclick="CAL_POP.removeHoliday()">Remove holiday</button>':'')+'</div>';
+    h+='<div class="cp-sum"><span class="cs-p" style="font-size:13px;padding:5px 12px">✔ Present '+P+'</span><span class="cs-a" style="font-size:13px;padding:5px 12px">✖ Absent '+A+'</span></div>';
+    if(!cs.length)h+='<div class="cp-sub" style="padding:18px 4px">No attendance has been recorded for this date.</div>';
+    cs.forEach(function(k){
+      var o=d[k],tp={},tl=[];o.p.forEach(function(a){var t=String(a.topic||'').replace(/\s+/g,' ').trim();if(!t)return;var kk=key(t);if(!tp[kk]){tp[kk]={t:t,n:0};tl.push(kk)}tp[kk].n++});
+      h+='<div class="cp-course"><div class="cp-ch"><b>'+esc(k)+'</b><span class="cs-p" style="font-size:12.5px;padding:3px 10px">✔ '+o.p.length+' present</span><span class="cs-a" style="font-size:12.5px;padding:3px 10px">✖ '+o.a.length+' absent</span></div>'
+       +'<div class="cp-top"><b>Topic covered:</b> '+(tl.length?tl.map(function(x){return '<span class="t">'+esc(tp[x].t)+(tl.length>1?' ('+tp[x].n+')':'')+'</span>'}).join(''):'<span style="color:var(--muted)">not entered</span>')+'</div>';
+      var sort=function(x,y){return nameOf(x.rollNo,x.studentName).localeCompare(nameOf(y.rollNo,y.studentName))};
+      if(o.p.length){h+='<div class="cp-sec"><h4 style="color:#047857">Present students ('+o.p.length+')</h4><table class="cp-tbl"><thead><tr><th>Student</th><th>Roll no</th><th>Batch</th><th>Topic covered</th><th>Software</th></tr></thead><tbody>'
+        +o.p.slice().sort(sort).map(function(a){return '<tr><td>'+esc(nameOf(a.rollNo,a.studentName))+'</td><td data-l="Roll no">'+esc(a.rollNo)+'</td><td data-l="Batch">'+esc(a.batch||'—')+'</td><td data-l="Topic">'+esc(a.topic||'—')+'</td><td data-l="Software">'+esc(a.software||'—')+'</td></tr>'}).join('')+'</tbody></table></div>'}
+      if(o.a.length){h+='<div class="cp-sec"><h4 style="color:#b91c1c">Absent students ('+o.a.length+')</h4><table class="cp-tbl"><thead><tr><th>Student</th><th>Roll no</th><th>Batch</th><th>Reason</th></tr></thead><tbody>'
+        +o.a.slice().sort(sort).map(function(a){return '<tr><td>'+esc(nameOf(a.rollNo,a.studentName))+'</td><td data-l="Roll no">'+esc(a.rollNo)+'</td><td data-l="Batch">'+esc(a.batch||'—')+'</td><td data-l="Reason">'+esc(a.topic||'—')+(a._abs?' <span style="color:var(--muted);font-size:11px">(Absent List)</span>':'')+'</td></tr>'}).join('')+'</tbody></table></div>'}
+      h+='</div>'});
+    var o=$('cp-ov');if(!o){o=document.createElement('div');o.id='cp-ov';o.className='cp-ov';o.onclick=function(e){if(e.target===o)o.classList.remove('show')};document.body.appendChild(o)}
+    o.innerHTML='<div class="cp-md">'+h+'</div>';o.classList.add('show');o.firstChild.scrollTop=0}
+  window.CAL_POP={close:function(){var o=$('cp-ov');if(o)o.classList.remove('show')},removeHoliday:function(){window.CAL_POP.close();calRemoveHoliday()}};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')window.CAL_POP.close()});
+  var r=window.renderCalendar;if(typeof r==='function')window.renderCalendar=function(){var x=r.apply(this,arguments);try{decorate()}catch(e){console.warn('calendar stats',e)}return x};
+  var s=window.calSelectDate;if(typeof s==='function')window.calSelectDate=function(ds){var x=s.apply(this,arguments);try{popup(ds)}catch(e){console.warn('calendar popup',e)}return x};
+})();
+</script>
 
 <style>
-/* ===== DESKTOP FULL-WIDTH LAYOUT + BIGGER, CLEARER TOOL ICONS (desktop only) ===== */
-@media screen and (min-width:769px){
-  .content{max-width:none!important;width:100%;padding:22px 32px 32px!important}
-  .bf-wrap{max-width:none!important}
-  .mt-wrap{max-width:none}
-
-  /* tool categories: fill the width, larger tiles */
-  .ht-wrap{margin:6px 0 20px}
-  .ht-cat{padding:18px 20px 14px;border-radius:18px;margin-bottom:16px}
-  .ht-cat h3{font-size:15px;margin-bottom:14px}
-  .ht-cat h3::before{height:18px}
-  .ht-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-  .ht-tile{padding:18px 8px 14px;gap:10px;font-size:14px;font-weight:700;border-radius:16px;background:#f3f6fc}
-  .ht-ic{width:68px;height:68px;border-radius:20px;font-size:36px;
-    background:color-mix(in srgb,var(--c,#0f2557) 18%,#fff);
-    box-shadow:0 2px 8px color-mix(in srgb,var(--c,#0f2557) 22%,transparent)}
-  .ht-tile:hover .ht-ic{transform:scale(1.08)}
-  .ht-ic{transition:transform .15s}
-
-  /* stat cards a little roomier on wide screens */
-  #page-dashboard .stats-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important;gap:14px!important}
-
-  /* chart bars scale with the card width */
-  .dash-chart-bar{gap:14px}
-  .dash-bar-label{min-width:130px;font-size:13px}
-  .dash-bar-fill{height:28px;font-size:12.5px}
-  .mini-bar{max-width:100%}
-}
-@media screen and (min-width:1500px){
-  .ht-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
-  .ht-ic{width:74px;height:74px;font-size:40px}
-}
+.sr-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.sr-btn{border:0;border-radius:12px;padding:11px 18px;font:700 14px 'DM Sans',sans-serif;cursor:pointer;background:var(--navy);color:#fff;display:inline-flex;gap:8px;align-items:center}
+.sr-btn.g{background:#10b981}.sr-btn.o{background:#fff;color:var(--navy);border:1.5px solid var(--border)}.sr-btn:disabled{opacity:.6}
+.sr-ov{position:fixed;inset:0;z-index:430;background:rgba(5,10,30,.55);display:none;align-items:center;justify-content:center;padding:14px}
+.sr-ov.show{display:flex}
+.sr-md{background:#fff;border-radius:18px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:20px}
+.sr-md h3{margin:0 0 4px;font-size:18px;color:var(--navy)}.sr-sub{font-size:12.5px;color:var(--muted)}
+.sr-md label.sr-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--border);border-radius:12px;margin-top:8px;cursor:pointer;font-size:13.5px;font-weight:600}
+.sr-md label.sr-opt input[type=radio],.sr-md label.sr-opt input[type=checkbox]{margin-top:2px;flex:none}
+.sr-md label.sr-opt.on{border-color:var(--navy);background:#f3f6fc}
+.sr-md label.sr-opt small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.sr-md .sr-in{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.sr-md .sr-in input{flex:1;min-width:130px}
+.sr-md h4{margin:16px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.sr-msg{padding:9px 12px;border-radius:10px;margin-top:10px;font-weight:600;font-size:13px;background:#fee2e2;color:#b91c1c}
+@media print{.sr-ov,.sr-bar{display:none!important}}
 </style>
+<script>
+/* Student PDF report: fee details, attendance pie chart, marks graph — for a month, the whole course, or custom dates.
+   Teachers get the report without fee details; Admin, HR, Manager and Front Office (Office) get everything. */
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function dmy(s){if(!s)return '-';var m=String(s).slice(0,10).split('-');return m.length===3?m[2]+'-'+m[1]+'-'+m[0]:s}
+  function canFee(){return !!(currentUser&&['admin','hrmanager','manager','office'].indexOf(currentUser.role)>=0)}
+  function T(x){return String(x==null?'':x).replace(/\u20B9/g,'Rs. ').replace(/[\u2013\u2014]/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[^\x20-\x7E\xA0-\xFF\u2022]/g,'?')}
+  function inr(n){return 'Rs. '+(Math.round((+n||0)*100)/100).toLocaleString('en-IN')}
+  function lib(url,ok){return new Promise(function(res,rej){if(ok())return res();var s=document.createElement('script');s.src=url;s.onload=res;s.onerror=function(){rej(new Error('lib'))};document.head.appendChild(s)})}
+  function curStudent(){var r=($('sd-roll')||{}).textContent;return(window.students||[]).find(function(x){return x.rollNo===r})}
+  function nameOf(s){return((s.fname||'')+' '+(s.lname||'')).trim()}
+  /* ---------- period ---------- */
+  function period(s,o){
+    var today=ymd(new Date());
+    if(o.type==='month'){var p=o.month.split('-'),y=+p[0],m=+p[1];var last=new Date(y,m,0).getDate();return{from:o.month+'-01',to:o.month+'-'+String(last).padStart(2,'0'),label:'Month: '+MON[m-1]+' '+y,multi:false}}
+    if(o.type==='custom')return{from:o.from,to:o.to,label:'Custom: '+dmy(o.from)+' to '+dmy(o.to),multi:true};
+    var ci=window.courseInfo(s),from=(s.admDate||'').slice(0,10)||today,to=ci.end?ymd(ci.end):today;
+    return{from:from,to:to,label:'Course duration: '+dmy(from)+' to '+dmy(to)+(ci.fast?' (Fast Track)':''),multi:true}}
+  var inR=function(d,p){d=String(d||'').slice(0,10);return d&&d>=p.from&&d<=p.to};
+  /* ---------- data ---------- */
+  function attData(s,p){
+    var st=function(a){return String(a.status||'').toLowerCase()};
+    var recs=(window.attendance||[]).filter(function(a){return a.rollNo===s.rollNo&&inR(a.date,p)});
+    var have={};recs.forEach(function(a){have[String(a.date).slice(0,10)]=1});
+    var extra=[],seen={};(window.absences||[]).forEach(function(b){var d=String(b.date||'').slice(0,10);if(b.rollNo===s.rollNo&&inR(d,p)&&!have[d]&&!seen[d]){seen[d]=1;extra.push({date:d,reason:b.reason||''})}});
+    var C={p:0,a:0,l:0},byM={},absent=[];
+    function bm(d){var k=d.slice(0,7);return byM[k]||(byM[k]={p:0,a:0,l:0})}
+    recs.forEach(function(a){var d=String(a.date).slice(0,10);if(st(a)==='present'){C.p++;bm(d).p++}else if(st(a)==='absent'){C.a++;bm(d).a++;absent.push({date:d,reason:a.topic||''})}else if(st(a).indexOf('leave')>=0){C.l++;bm(d).l++}});
+    extra.forEach(function(e){C.a++;bm(e.date).a++;absent.push({date:e.date,reason:e.reason})});
+    absent.sort(function(x,y){return x.date<y.date?-1:1});
+    return{c:C,total:C.p+C.a+C.l,byM:byM,absent:absent,recs:recs}}
+  function feeData(s,p){
+    var net=(parseFloat(s.totalFees)||0)-(parseFloat(s.concession)||0),all=(window.payments||[]).filter(function(x){return x.rollNo===s.rollNo}).sort(function(a,b){return String(a.date)<String(b.date)?-1:1});
+    var paid=all.reduce(function(a,x){return a+(parseFloat(x.amount)||0)},0),inP=all.filter(function(x){return inR(x.date,p)});
+    return{total:parseFloat(s.totalFees)||0,conc:parseFloat(s.concession)||0,net:net,paid:paid,bal:net-paid,inP:inP,paidP:inP.reduce(function(a,x){return a+(parseFloat(x.amount)||0)},0),all:all}}
+  function marksData(s,p,whole){
+    return(window.marks||[]).filter(function(m){if(m.rollNo!==s.rollNo)return false;var d=String(m.enteredAt||'').slice(0,10);return whole||!d||inR(d,p)}).map(function(m){
+      var tot=m.total!==undefined?+m.total:(+m.obtainedMarks||0),mx=m.maxTotal!==undefined?+m.maxTotal:(parseFloat(m.theoryMax||0)+parseFloat(m.practicalMax||0))||(+m.maxMarks||0);
+      return{subject:m.subject||'-',exam:m.examName||m.exam||'-',th:m.theoryObt!==undefined?m.theoryObt+'/'+m.theoryMax:'-',pr:m.practicalObt!==undefined?m.practicalObt+'/'+m.practicalMax:'-',tot:tot,mx:mx,pct:mx>0?Math.round(tot/mx*100):0,grade:m.grade||'-',date:String(m.enteredAt||'').slice(0,10)}}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0})}
+  function topicRows(s,att){
+    var orig=window.attendance;window.attendance=att.recs;var L=[];try{L=typeof window.__topicDays==='function'?window.__topicDays(s):[]}finally{window.attendance=orig}return L}
+  /* ---------- charts (canvas -> PNG) ---------- */
+  function cv(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.textBaseline='middle';return{c:c,x:x}}
+  var FONT='Arial, Helvetica, sans-serif';
+  function pie(C,total){
+    var o=cv(900,420),x=o.x,cx=210,cy=210,R=170,r=96,cols=['#16a34a','#dc2626','#8b5cf6'],names=['Present','Absent','Leave'],vals=[C.p,C.a,C.l],a0=-Math.PI/2;
+    if(!total){x.fillStyle='#e5e7eb';x.beginPath();x.arc(cx,cy,R,0,7);x.arc(cx,cy,r,0,7,true);x.fill()}
+    vals.forEach(function(v,i){if(!v)return;var a1=a0+v/total*Math.PI*2;x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,R,a0,a1);x.closePath();x.fillStyle=cols[i];x.fill();
+      var pc=Math.round(v/total*100);if(pc>=6){var m=(a0+a1)/2,rr=(R+r)/2;x.fillStyle='#fff';x.font='bold 22px '+FONT;x.textAlign='center';x.fillText(pc+'%',cx+Math.cos(m)*rr,cy+Math.sin(m)*rr)}a0=a1});
+    x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle='#fff';x.fill();
+    x.textAlign='center';x.fillStyle='#0f2557';x.font='bold 44px '+FONT;x.fillText(total?Math.round(C.p/total*100)+'%':'-',cx,cy-12);x.fillStyle='#6b7590';x.font='20px '+FONT;x.fillText('Attendance',cx,cy+26);
+    x.textAlign='left';var ly=110;vals.forEach(function(v,i){x.fillStyle=cols[i];x.fillRect(470,ly-14,28,28);x.fillStyle='#16213e';x.font='bold 26px '+FONT;x.fillText(names[i],514,ly);x.font='24px '+FONT;x.fillStyle='#475569';x.fillText(v+' day'+(v===1?'':'s')+'  ('+(total?Math.round(v/total*100):0)+'%)',514,ly+32);ly+=84});
+    x.fillStyle='#6b7590';x.font='20px '+FONT;x.fillText('Total recorded days: '+total,470,ly+4);return o.c}
+  function monthBars(byM){
+    var ks=Object.keys(byM).sort();if(!ks.length)return null;var W=900,H=360,o=cv(W,H),x=o.x,L=60,B=70,top=40,gw=(W-L-20)/ks.length,bw=Math.min(70,gw*.55);
+    x.strokeStyle='#e5e7eb';x.fillStyle='#6b7590';x.font='18px '+FONT;x.textAlign='right';
+    [0,25,50,75,100].forEach(function(v){var y=top+(H-top-B)*(1-v/100);x.beginPath();x.moveTo(L,y);x.lineTo(W-10,y);x.stroke();x.fillText(v+'%',L-8,y)});
+    ks.forEach(function(k,i){var d=byM[k],t=d.p+d.a+d.l,pc=t?Math.round(d.p/t*100):0,h=(H-top-B)*pc/100,cx=L+gw*i+gw/2;
+      x.fillStyle=pc>=75?'#16a34a':pc>=50?'#f59e0b':'#dc2626';x.fillRect(cx-bw/2,H-B-h,bw,h);
+      x.textAlign='center';x.fillStyle='#16213e';x.font='bold 20px '+FONT;x.fillText(pc+'%',cx,H-B-h-14);
+      var p=k.split('-');x.font='18px '+FONT;x.fillStyle='#475569';x.fillText(MON[+p[1]-1].slice(0,3)+' '+p[0],cx,H-B+22);x.font='16px '+FONT;x.fillStyle='#6b7590';x.fillText('P '+d.p+' / A '+d.a+(d.l?' / L '+d.l:''),cx,H-B+46)});
+    return o.c}
+  function marksChart(rows){
+    var n=rows.length,W=900,rh=46,H=30+n*rh+10,o=cv(W,H),x=o.x,L=290,R=190,bw=W-L-R;
+    rows.forEach(function(m,i){var y=30+i*rh+rh/2,lab=m.subject+(m.exam&&m.exam!=='-'?' ('+m.exam+')':'');
+      x.textAlign='right';x.fillStyle='#16213e';x.font='19px '+FONT;var s=lab;while(x.measureText(s).width>L-16&&s.length>4)s=s.slice(0,-1);if(s!==lab){while(x.measureText(s+'...').width>L-16&&s.length>2)s=s.slice(0,-1);s+='...'}x.fillText(s,L-12,y);
+      x.fillStyle='#e8edf6';x.fillRect(L,y-12,bw,24);x.fillStyle=m.pct>=75?'#16a34a':m.pct>=50?'#3b6fd4':m.pct>=40?'#f59e0b':'#dc2626';x.fillRect(L,y-12,bw*Math.min(m.pct,100)/100,24);
+      x.textAlign='left';x.fillStyle='#16213e';x.font='bold 19px '+FONT;x.fillText(m.tot+'/'+m.mx+'  ('+m.pct+'%)  '+(m.grade!=='-'?m.grade:''),L+bw+12,y)});
+    x.strokeStyle='#9ca3af';x.beginPath();x.moveTo(L,24);x.lineTo(L,H-6);x.stroke();return o.c}
+  /* ---------- PDF ---------- */
+  async function build(s,o){
+    await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',function(){return window.jspdf&&window.jspdf.jsPDF});
+    await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js',function(){return window.jspdf&&window.jspdf.jsPDF.API.autoTable});
+    var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),PW=210,PH=297,M=14,y=0,NAVY=[15,37,87];
+    var p=period(s,o),cp={name:'Explore Learning'},fee=o.fee&&canFee();try{if(typeof getCompanyProfile==='function')cp=getCompanyProfile()||cp}catch(e){}
+    var att=attData(s,p),pays=fee?feeData(s,p):null,mk=o.marks?marksData(s,p,o.type==='total'):[];
+    var ci=window.courseInfo(s);
+    function ensure(h){if(y+h>PH-16){doc.addPage();y=16}}
+    function H2(t,need){ensure(Math.max(16,need||16));doc.setFillColor(238,242,251);doc.roundedRect(M,y,PW-2*M,8,1.5,1.5,'F');doc.setTextColor.apply(doc,NAVY);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(T(t),M+3,y+5.6);y+=12}
+    function img(c,wmm){var h=wmm*c.height/c.width;ensure(h+2);doc.addImage(c.toDataURL('image/png'),'PNG',M,y,wmm,h);y+=h+4}
+    function tbl(head,body,opt){ensure(18);doc.autoTable(Object.assign({startY:y,head:[head.map(T)],body:body.map(function(r){return r.map(T)}),margin:{left:M,right:M},styles:{fontSize:8.8,cellPadding:1.8,textColor:[22,33,62]},headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,249,253]},theme:'grid'},opt||{}));y=doc.lastAutoTable.finalY+5}
+    /* header */
+    doc.setFillColor.apply(doc,NAVY);doc.rect(0,0,PW,30,'F');
+    var lx=M;try{if(cp.logo&&/^data:image\/(png|jpe?g)/i.test(cp.logo)){doc.addImage(cp.logo,/png/i.test(cp.logo.slice(0,20))?'PNG':'JPEG',M,5,20,20);lx=M+24}}catch(e){}
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(T(cp.name||'Explore Learning'),lx,13);
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);var cl='';try{cl=typeof companyContactLine==='function'?companyContactLine(cp):''}catch(e){}if(cl)doc.text(T(cl).slice(0,120),lx,19);
+    doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('STUDENT PROGRESS REPORT',lx,26);
+    y=38;
+    /* student block */
+    doc.setTextColor(22,33,62);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(T(nameOf(s)),M,y);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(107,117,144);doc.text(T(p.label),M,y+6);y+=11;
+    tbl(['Roll No','Course','Batch','Course type','Joined','Course ends','Status','Mobile'],[[s.rollNo,s.course||'-',(s.batch||'-'),(s.courseType||'Regular')+(ci.fast?' (half duration)':''),dmy(s.admDate),ci.end?ci.endLabel:'-',(typeof normStatus==='function'?normStatus(s.status):s.status)||'-',s.mobile||'-']],{styles:{fontSize:8,cellPadding:1.6,textColor:[22,33,62]}});
+    /* fee */
+    if(fee){H2('Fee Details',48);
+      tbl(['Total course fee','Concession','Net fee','Total paid (to date)','Balance due'],[[inr(pays.total),inr(pays.conc),inr(pays.net),inr(pays.paid),inr(pays.bal)]]);
+      var rows=(o.type==='total'?pays.all:pays.inP);
+      doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(22,33,62);ensure(8);doc.text(o.type==='total'?'All payments':'Payments in this period: '+inr(pays.paidP),M,y);y+=3;
+      if(rows.length)tbl(['Receipt','Date','Amount','Mode','Reference / remarks'],rows.map(function(x){return[x.receiptNo||'-',dmy(x.date),inr(x.amount),x.mode||'-',x.reference||x.remarks||'-']}));
+      else{doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(107,117,144);doc.text('No payments in this period.',M,y+3);y+=9}}
+    /* attendance */
+    if(o.att){H2('Attendance',80);
+      if(att.total){img(pie(att.c,att.total),120);
+        var mb=Object.keys(att.byM).length>1?monthBars(att.byM):null;
+        if(mb){ensure((PW-2*M)*mb.height/mb.width+12);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(22,33,62);doc.text('Month-wise attendance',M,y+2);y+=4;img(mb,PW-2*M)}
+        if(att.absent.length){ensure(24);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(22,33,62);doc.text('Absent dates ('+att.absent.length+')',M,y+2);y+=4;tbl(['Absent date','Reason'],att.absent.map(function(a){return[dmy(a.date),a.reason||'-']}),{tableWidth:110,styles:{fontSize:8.5,cellPadding:1.5}})}}
+      else{doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(107,117,144);doc.text('No attendance was recorded in this period.',M,y+3);y+=10}}
+    /* topics */
+    if(o.topics){var tr=topicRows(s,att);H2('Topics Covered (days taken)',40);
+      if(tr.length)tbl(['Topic','Days','From','To'],tr.map(function(t){return[String(t.name).replace(/[\s.,;:\-]+$/,''),t.days,dmy(t.first),dmy(t.last)]}),{columnStyles:{1:{halign:'center',cellWidth:18},2:{cellWidth:28},3:{cellWidth:28}}});
+      else{doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(107,117,144);doc.text('No topics recorded in this period.',M,y+3);y+=10}}
+    /* marks */
+    if(o.marks){var mc=mk.length?marksChart(mk.slice(-24)):null;H2('Marks',mc?(PW-2*M)*mc.height/mc.width+30:30);
+      if(mk.length){var tot=mk.reduce(function(a,m){return a+m.tot},0),mxx=mk.reduce(function(a,m){return a+m.mx},0);
+        img(mc,PW-2*M);
+        tbl(['Date','Subject','Exam','Theory','Practical','Total','%','Grade'],mk.map(function(m){return[dmy(m.date),m.subject,m.exam,m.th,m.pr,m.tot+'/'+m.mx,m.pct+'%',m.grade]}));
+        doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(22,33,62);ensure(8);doc.text('Overall: '+tot+' / '+mxx+'  ('+(mxx?Math.round(tot/mxx*100):0)+'%)',M,y);y+=6}
+      else{doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(107,117,144);doc.text('No marks entered in this period.',M,y+3);y+=10}}
+    /* footer */
+    var n=doc.getNumberOfPages(),now=new Date();
+    for(var i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140,148,165);
+      doc.text(T('Generated on '+dmy(ymd(now))+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+' by '+(currentUser&&currentUser.name||'')),M,PH-8);doc.text('Page '+i+' of '+n,PW-M,PH-8,{align:'right'})}
+    return{doc:doc,name:'Student_Report_'+s.rollNo+'_'+nameOf(s).replace(/[^A-Za-z0-9]+/g,'_')+'.pdf'}}
+  /* ---------- UI ---------- */
+  function modal(){
+    var s=curStudent();if(!s){alert('Look up a student first.');return}
+    var now=new Date(),cm=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),ff=canFee();
+    var html='<h3>Download student report (PDF)</h3><div class="sr-sub">'+esc(nameOf(s))+' · '+esc(s.rollNo)+' · '+esc(s.course||'')+'</div>'
+     +'<h4>Report period</h4>'
+     +'<label class="sr-opt on" id="sr-l-total"><input type="radio" name="sr-t" value="total" checked onchange="SR.per()"><span>Total course duration<small>From the joining date to the course end date</small></span></label>'
+     +'<label class="sr-opt" id="sr-l-month"><input type="radio" name="sr-t" value="month" onchange="SR.per()"><span>One month<small>Pick the month</small></span></label><div class="sr-in" id="sr-month" style="display:none"><input type="month" id="sr-m" value="'+cm+'"></div>'
+     +'<label class="sr-opt" id="sr-l-custom"><input type="radio" name="sr-t" value="custom" onchange="SR.per()"><span>Custom dates<small>Choose the from and to dates</small></span></label><div class="sr-in" id="sr-custom" style="display:none"><input type="date" id="sr-f" value="'+esc((s.admDate||'').slice(0,10))+'"><input type="date" id="sr-to" value="'+ymd(now)+'"></div>'
+     +'<h4>Include</h4>'
+     +(ff?'<label class="sr-opt on"><input type="checkbox" id="sr-fee" checked><span>Fee details<small>Fee summary and payments</small></span></label>':'<div class="sr-sub" style="margin-top:8px">Fee details are not included for your account.</div>')
+     +'<label class="sr-opt on"><input type="checkbox" id="sr-att" checked><span>Attendance<small>Pie chart with percentage and counts, month-wise bars</small></span></label>'
+     +'<label class="sr-opt on"><input type="checkbox" id="sr-top" checked><span>Topics covered<small>Days taken for each topic</small></span></label>'
+     +'<label class="sr-opt on"><input type="checkbox" id="sr-mk" checked><span>Marks<small>Bar graph and marks table</small></span></label>'
+     +'<div id="sr-msg"></div><div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="sr-btn g" id="sr-go" onclick="SR.go()">⬇ Download PDF</button><button class="sr-btn o" onclick="SR.close()">Cancel</button></div>';
+    var ov=$('sr-ov');if(!ov){ov=document.createElement('div');ov.id='sr-ov';ov.className='sr-ov';ov.onclick=function(e){if(e.target===ov)ov.classList.remove('show')};document.body.appendChild(ov)}
+    ov.innerHTML='<div class="sr-md">'+html+'</div>';ov.classList.add('show')}
+  window.SR={
+    open:modal,close:function(){var o=$('sr-ov');if(o)o.classList.remove('show')},
+    per:function(){var t=document.querySelector('input[name=sr-t]:checked').value;['total','month','custom'].forEach(function(k){var l=$('sr-l-'+k);if(l)l.classList.toggle('on',k===t)});$('sr-month').style.display=t==='month'?'flex':'none';$('sr-custom').style.display=t==='custom'?'flex':'none'},
+    go:async function(){
+      var s=curStudent(),m=$('sr-msg'),t=document.querySelector('input[name=sr-t]:checked').value;if(!s)return;
+      var o={type:t,month:$('sr-m').value,from:$('sr-f').value,to:$('sr-to').value,fee:!!($('sr-fee')&&$('sr-fee').checked),att:$('sr-att').checked,topics:$('sr-top').checked,marks:$('sr-mk').checked};
+      var err='';if(t==='month'&&!o.month)err='Pick a month.';if(t==='custom'&&(!o.from||!o.to))err='Choose both dates.';if(t==='custom'&&o.from>o.to)err='The from date must be before the to date.';
+      if(!err&&!o.fee&&!o.att&&!o.topics&&!o.marks)err='Tick at least one section to include.';
+      if(err){m.innerHTML='<div class="sr-msg">'+esc(err)+'</div>';return}
+      var b=$('sr-go');b.disabled=true;b.textContent='Preparing PDF…';m.innerHTML='';
+      try{var r=await build(s,o);SR.lastDoc=r.doc;r.doc.save(r.name);SR.close()}
+      catch(e){console.warn(e);m.innerHTML='<div class="sr-msg">Could not create the PDF. Check your internet connection (the PDF tool loads online the first time) and try again.</div>'}
+      b.disabled=false;b.textContent='⬇ Download PDF'}};
+  /* button on the Student Dashboard */
+  function addBtn(){var c=$('sd-content');if(!c||$('sr-open-bar'))return;var d=document.createElement('div');d.className='sr-bar';d.id='sr-open-bar';d.innerHTML='<button class="sr-btn" onclick="SR.open()">📄 Download PDF Report</button><span class="sr-sub">Fee, attendance, topics and marks — for a month, the whole course or custom dates</span>';c.insertBefore(d,c.firstChild)}
+  var o=window.loadStudentDashboard;if(typeof o==='function')window.loadStudentDashboard=function(){var r=o.apply(this,arguments);try{addBtn()}catch(e){}return r};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')SR.close()});
+})();
+</script>
+
 </body>
 </html>
